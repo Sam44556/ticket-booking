@@ -5,6 +5,8 @@ import "errors"
 var (
 	ErrPayoutNotFound = errors.New("payout not found")
 
+	ErrPayoutAlreadyExists = errors.New("payout already exists")
+
 	ErrBalanceNotFound = errors.New("organizer balance not found")
 
 	ErrInsufficientBalance = errors.New("insufficient available balance")
