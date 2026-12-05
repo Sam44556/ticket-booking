@@ -256,3 +256,47 @@ func sqlNullString(s string) sql.NullString {
 		Valid:  s != "",
 	}
 }
+
+// GetTicketForCheckIn retrieves an issued ticket by its QR code for check-in
+// This queries the tickets table, not ticket_types
+func (r *TicketRepository) GetTicketForCheckIn(
+	ctx context.Context,
+	qrCode string,
+) (*struct {
+	ID          string
+	OrganizerID string
+	Status      string
+}, error) {
+	query := `
+		SELECT 
+			t.id,
+			e.organizer_id,
+			t.status
+		FROM tickets t
+		INNER JOIN ticket_types tt ON t.ticket_type_id = tt.id
+		INNER JOIN events e ON tt.event_id = e.id
+		WHERE t.qr_code = $1
+	`
+
+	var result struct {
+		ID          string
+		OrganizerID string
+		Status      string
+	}
+
+	err := r.db.QueryRow(ctx, query, qrCode).Scan(
+		&result.ID,
+		&result.OrganizerID,
+		&result.Status,
+	)
+
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, errors.New("ticket not found")
+	}
+
+	if err != nil {
+		return nil, err
+	}
+
+	return &result, nil
+}
