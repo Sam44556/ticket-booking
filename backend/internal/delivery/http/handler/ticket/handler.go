@@ -36,19 +36,19 @@ func NewHandler(
 
 // Create handles POST /events/:eventId/tickets
 func (h *Handler) Create(c *gin.Context) {
-	userID := middleware.GetUserID(c)
-	if userID == "" {
+	userID, ok := middleware.GetUserID(c)
+	if !ok {
 		response.Unauthorized(c, "Authentication required")
 		return
 	}
 
 	eventID := c.Param("eventId")
 	if eventID == "" {
-		response.Fail(c, http.StatusBadRequest, "Event ID required", nil)
+		response.Fail(c, http.StatusBadRequest, "ERROR", "Event ID required")
 		return
 	}
 
-	var req ticketdto.CreateRequest
+	var req ticketdto.CreateTicketTypeRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
 		response.ValidationFail(c, err.Error())
 		return
@@ -57,9 +57,7 @@ func (h *Handler) Create(c *gin.Context) {
 	input := ticket.CreateInput{
 		UserID:        userID,
 		EventID:       eventID,
-		Name:          req.Name,
-		Type:          req.Type,
-		Description:   req.Description,
+		Name:          req.Name,		Description:   req.Description,
 		Price:         req.Price,
 		QuantityTotal: req.QuantityTotal,
 		MaxPerOrder:   req.MaxPerOrder,
@@ -69,7 +67,7 @@ func (h *Handler) Create(c *gin.Context) {
 
 	newTicket, err := h.create.Execute(c.Request.Context(), input)
 	if err != nil {
-		if err == ticket.ErrOrganizerNotFound {
+		if err == ticket.ErrUnauthorized {
 			response.NotFound(c, "Organizer account not found")
 			return
 		}
@@ -81,20 +79,18 @@ func (h *Handler) Create(c *gin.Context) {
 			response.NotFound(c, "Event not found")
 			return
 		}
-		if err == ticket.ErrAccessDenied {
+		if err == ticket.ErrUnauthorized {
 			response.Forbidden(c, "Access denied")
 			return
 		}
-		response.InternalServerError(c, err)
+		response.InternalServerError(c)
 		return
 	}
 
 	res := ticketdto.TicketTypeResponse{
 		ID:               newTicket.ID,
 		EventID:          newTicket.EventID,
-		Name:             newTicket.Name,
-		Type:             string(newTicket.Type),
-		Description:      newTicket.Description,
+		Name:             newTicket.Name,		Description:      newTicket.Description,
 		Price:            newTicket.Price,
 		QuantityTotal:    newTicket.QuantityTotal,
 		QuantitySold:     newTicket.QuantitySold,
@@ -102,31 +98,28 @@ func (h *Handler) Create(c *gin.Context) {
 		MaxPerOrder:      newTicket.MaxPerOrder,
 		SalesStartsAt:    newTicket.SalesStartsAt,
 		SalesEndsAt:      newTicket.SalesEndsAt,
-		IsActive:         newTicket.IsActive,
-		CreatedAt:        newTicket.CreatedAt,
-		UpdatedAt:        newTicket.UpdatedAt,
-	}
+		IsActive:         newTicket.IsActive,	}
 
-	response.Created(c, res)
+	response.Created(c, "Operation successful", res)
 }
 
 // Get handles GET /tickets/:id
 func (h *Handler) Get(c *gin.Context) {
-	userID := middleware.GetUserID(c)
-	if userID == "" {
+	userID, ok := middleware.GetUserID(c)
+	if !ok {
 		response.Unauthorized(c, "Authentication required")
 		return
 	}
 
 	ticketTypeID := c.Param("id")
 	if ticketTypeID == "" {
-		response.Fail(c, http.StatusBadRequest, "Ticket type ID required", nil)
+		response.Fail(c, http.StatusBadRequest, "ERROR", "Ticket type ID required")
 		return
 	}
 
 	ticketType, err := h.get.Execute(c.Request.Context(), userID, ticketTypeID)
 	if err != nil {
-		if err == ticket.ErrOrganizerNotFound {
+		if err == ticket.ErrUnauthorized {
 			response.NotFound(c, "Organizer account not found")
 			return
 		}
@@ -138,20 +131,18 @@ func (h *Handler) Get(c *gin.Context) {
 			response.NotFound(c, "Ticket type not found")
 			return
 		}
-		if err == ticket.ErrAccessDenied {
+		if err == ticket.ErrUnauthorized {
 			response.Forbidden(c, "Access denied")
 			return
 		}
-		response.InternalServerError(c, err)
+		response.InternalServerError(c)
 		return
 	}
 
 	res := ticketdto.TicketTypeResponse{
 		ID:               ticketType.ID,
 		EventID:          ticketType.EventID,
-		Name:             ticketType.Name,
-		Type:             string(ticketType.Type),
-		Description:      ticketType.Description,
+		Name:             ticketType.Name,		Description:      ticketType.Description,
 		Price:            ticketType.Price,
 		QuantityTotal:    ticketType.QuantityTotal,
 		QuantitySold:     ticketType.QuantitySold,
@@ -159,31 +150,28 @@ func (h *Handler) Get(c *gin.Context) {
 		MaxPerOrder:      ticketType.MaxPerOrder,
 		SalesStartsAt:    ticketType.SalesStartsAt,
 		SalesEndsAt:      ticketType.SalesEndsAt,
-		IsActive:         ticketType.IsActive,
-		CreatedAt:        ticketType.CreatedAt,
-		UpdatedAt:        ticketType.UpdatedAt,
-	}
+		IsActive:         ticketType.IsActive,	}
 
-	response.OK(c, res)
+	response.OK(c, "Operation successful", res)
 }
 
 // List handles GET /events/:eventId/tickets
 func (h *Handler) List(c *gin.Context) {
-	userID := middleware.GetUserID(c)
-	if userID == "" {
+	userID, ok := middleware.GetUserID(c)
+	if !ok {
 		response.Unauthorized(c, "Authentication required")
 		return
 	}
 
 	eventID := c.Param("eventId")
 	if eventID == "" {
-		response.Fail(c, http.StatusBadRequest, "Event ID required", nil)
+		response.Fail(c, http.StatusBadRequest, "ERROR", "Event ID required")
 		return
 	}
 
 	tickets, err := h.list.Execute(c.Request.Context(), userID, eventID)
 	if err != nil {
-		if err == ticket.ErrOrganizerNotFound {
+		if err == ticket.ErrUnauthorized {
 			response.NotFound(c, "Organizer account not found")
 			return
 		}
@@ -195,11 +183,11 @@ func (h *Handler) List(c *gin.Context) {
 			response.NotFound(c, "Event not found")
 			return
 		}
-		if err == ticket.ErrAccessDenied {
+		if err == ticket.ErrUnauthorized {
 			response.Forbidden(c, "Access denied")
 			return
 		}
-		response.InternalServerError(c, err)
+		response.InternalServerError(c)
 		return
 	}
 
@@ -208,9 +196,7 @@ func (h *Handler) List(c *gin.Context) {
 		items = append(items, ticketdto.TicketTypeResponse{
 			ID:               t.ID,
 			EventID:          t.EventID,
-			Name:             t.Name,
-			Type:             string(t.Type),
-			Description:      t.Description,
+			Name:             t.Name,			Description:      t.Description,
 			Price:            t.Price,
 			QuantityTotal:    t.QuantityTotal,
 			QuantitySold:     t.QuantitySold,
@@ -218,30 +204,27 @@ func (h *Handler) List(c *gin.Context) {
 			MaxPerOrder:      t.MaxPerOrder,
 			SalesStartsAt:    t.SalesStartsAt,
 			SalesEndsAt:      t.SalesEndsAt,
-			IsActive:         t.IsActive,
-			CreatedAt:        t.CreatedAt,
-			UpdatedAt:        t.UpdatedAt,
-		})
+			IsActive:         t.IsActive,		})
 	}
 
-	response.OK(c, items)
+	response.OK(c, "Operation successful", items)
 }
 
 // Update handles PUT /tickets/:id
 func (h *Handler) Update(c *gin.Context) {
-	userID := middleware.GetUserID(c)
-	if userID == "" {
+	userID, ok := middleware.GetUserID(c)
+	if !ok {
 		response.Unauthorized(c, "Authentication required")
 		return
 	}
 
 	ticketTypeID := c.Param("id")
 	if ticketTypeID == "" {
-		response.Fail(c, http.StatusBadRequest, "Ticket type ID required", nil)
+		response.Fail(c, http.StatusBadRequest, "ERROR", "Ticket type ID required")
 		return
 	}
 
-	var req ticketdto.UpdateRequest
+	var req ticketdto.UpdateTicketTypeRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
 		response.ValidationFail(c, err.Error())
 		return
@@ -250,9 +233,7 @@ func (h *Handler) Update(c *gin.Context) {
 	input := ticket.UpdateInput{
 		UserID:        userID,
 		TicketTypeID:  ticketTypeID,
-		Name:          req.Name,
-		Type:          req.Type,
-		Description:   req.Description,
+		Name:          req.Name,		Description:   req.Description,
 		Price:         req.Price,
 		QuantityTotal: req.QuantityTotal,
 		MaxPerOrder:   req.MaxPerOrder,
@@ -263,7 +244,7 @@ func (h *Handler) Update(c *gin.Context) {
 
 	updatedTicket, err := h.update.Execute(c.Request.Context(), input)
 	if err != nil {
-		if err == ticket.ErrOrganizerNotFound {
+		if err == ticket.ErrUnauthorized {
 			response.NotFound(c, "Organizer account not found")
 			return
 		}
@@ -275,20 +256,18 @@ func (h *Handler) Update(c *gin.Context) {
 			response.NotFound(c, "Ticket type not found")
 			return
 		}
-		if err == ticket.ErrAccessDenied {
+		if err == ticket.ErrUnauthorized {
 			response.Forbidden(c, "Access denied")
 			return
 		}
-		response.InternalServerError(c, err)
+		response.InternalServerError(c)
 		return
 	}
 
 	res := ticketdto.TicketTypeResponse{
 		ID:               updatedTicket.ID,
 		EventID:          updatedTicket.EventID,
-		Name:             updatedTicket.Name,
-		Type:             string(updatedTicket.Type),
-		Description:      updatedTicket.Description,
+		Name:             updatedTicket.Name,		Description:      updatedTicket.Description,
 		Price:            updatedTicket.Price,
 		QuantityTotal:    updatedTicket.QuantityTotal,
 		QuantitySold:     updatedTicket.QuantitySold,
@@ -296,31 +275,28 @@ func (h *Handler) Update(c *gin.Context) {
 		MaxPerOrder:      updatedTicket.MaxPerOrder,
 		SalesStartsAt:    updatedTicket.SalesStartsAt,
 		SalesEndsAt:      updatedTicket.SalesEndsAt,
-		IsActive:         updatedTicket.IsActive,
-		CreatedAt:        updatedTicket.CreatedAt,
-		UpdatedAt:        updatedTicket.UpdatedAt,
-	}
+		IsActive:         updatedTicket.IsActive,	}
 
-	response.OK(c, res)
+	response.OK(c, "Operation successful", res)
 }
 
 // Delete handles DELETE /tickets/:id
 func (h *Handler) Delete(c *gin.Context) {
-	userID := middleware.GetUserID(c)
-	if userID == "" {
+	userID, ok := middleware.GetUserID(c)
+	if !ok {
 		response.Unauthorized(c, "Authentication required")
 		return
 	}
 
 	ticketTypeID := c.Param("id")
 	if ticketTypeID == "" {
-		response.Fail(c, http.StatusBadRequest, "Ticket type ID required", nil)
+		response.Fail(c, http.StatusBadRequest, "ERROR", "Ticket type ID required")
 		return
 	}
 
 	err := h.delete.Execute(c.Request.Context(), userID, ticketTypeID)
 	if err != nil {
-		if err == ticket.ErrOrganizerNotFound {
+		if err == ticket.ErrUnauthorized {
 			response.NotFound(c, "Organizer account not found")
 			return
 		}
@@ -332,17 +308,19 @@ func (h *Handler) Delete(c *gin.Context) {
 			response.NotFound(c, "Ticket type not found")
 			return
 		}
-		if err == ticket.ErrAccessDenied {
+		if err == ticket.ErrUnauthorized {
 			response.Forbidden(c, "Access denied")
 			return
 		}
 		if err == ticket.ErrCannotDeleteTicketType {
-			response.Fail(c, http.StatusBadRequest, "Cannot delete ticket type with existing sales", nil)
+			response.Fail(c, http.StatusBadRequest, "ERROR", "Cannot delete ticket type with existing sales")
 			return
 		}
-		response.InternalServerError(c, err)
+		response.InternalServerError(c)
 		return
 	}
 
 	response.NoContent(c)
 }
+
+

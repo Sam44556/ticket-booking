@@ -47,24 +47,23 @@ func (h *Handler) Register(c *gin.Context) {
 	newUser, err := h.register.Execute(c.Request.Context(), input)
 	if err != nil {
 		if err == user.ErrUserAlreadyExists {
-			response.Fail(c, http.StatusConflict, "Email already registered", nil)
+			response.Fail(c, http.StatusConflict, "USER_EXISTS", "Email already registered")
 			return
 		}
-		response.InternalServerError(c, err)
+		response.InternalServerError(c)
 		return
 	}
 
-	res := authdto.UserResponse{
+	res := authdto.RegisterResponse{
 		ID:        newUser.ID,
 		FullName:  newUser.FullName,
 		Email:     newUser.Email,
 		Phone:     newUser.Phone,
 		Role:      string(newUser.Role),
-		IsActive:  newUser.IsActive,
 		CreatedAt: newUser.CreatedAt,
 	}
 
-	response.Created(c, res)
+	response.Created(c, "User registered successfully", res)
 }
 
 // Login handles POST /auth/login
@@ -87,33 +86,32 @@ func (h *Handler) Login(c *gin.Context) {
 			return
 		}
 		if err == user.ErrUserInactive {
-			response.Fail(c, http.StatusForbidden, "Account is inactive", nil)
+			response.Fail(c, http.StatusForbidden, "USER_INACTIVE", "Account is inactive")
 			return
 		}
-		response.InternalServerError(c, err)
+		response.InternalServerError(c)
 		return
 	}
 
 	res := authdto.LoginResponse{
-		Token: output.Token,
+		AccessToken: output.Token,
+		TokenType:   "Bearer",
 		User: authdto.UserResponse{
 			ID:        output.User.ID,
 			FullName:  output.User.FullName,
 			Email:     output.User.Email,
 			Phone:     output.User.Phone,
 			Role:      string(output.User.Role),
-			IsActive:  output.User.IsActive,
-			CreatedAt: output.User.CreatedAt,
 		},
 	}
 
-	response.OK(c, res)
+	response.OK(c, "Login successful", res)
 }
 
 // GetProfile handles GET /auth/profile
 func (h *Handler) GetProfile(c *gin.Context) {
-	userID := middleware.GetUserID(c)
-	if userID == "" {
+	userID, ok := middleware.GetUserID(c)
+	if !ok {
 		response.Unauthorized(c, "Authentication required")
 		return
 	}
@@ -124,7 +122,7 @@ func (h *Handler) GetProfile(c *gin.Context) {
 			response.NotFound(c, "User not found")
 			return
 		}
-		response.InternalServerError(c, err)
+		response.InternalServerError(c)
 		return
 	}
 
@@ -134,9 +132,7 @@ func (h *Handler) GetProfile(c *gin.Context) {
 		Email:     currentUser.Email,
 		Phone:     currentUser.Phone,
 		Role:      string(currentUser.Role),
-		IsActive:  currentUser.IsActive,
-		CreatedAt: currentUser.CreatedAt,
 	}
 
-	response.OK(c, res)
+	response.OK(c, "Profile retrieved successfully", res)
 }

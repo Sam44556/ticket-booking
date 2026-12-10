@@ -40,13 +40,13 @@ func NewHandler(
 
 // Register handles POST /organizers/register
 func (h *Handler) Register(c *gin.Context) {
-	userID := middleware.GetUserID(c)
-	if userID == "" {
+	userID, ok := middleware.GetUserID(c)
+	if !ok {
 		response.Unauthorized(c, "Authentication required")
 		return
 	}
 
-	var req organizerdto.RegisterRequest
+	var req organizerdto.RegisterOrganizerRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
 		response.ValidationFail(c, err.Error())
 		return
@@ -68,10 +68,10 @@ func (h *Handler) Register(c *gin.Context) {
 			return
 		}
 		if err == organizer.ErrOrganizerAlreadyExists {
-			response.Fail(c, http.StatusConflict, "Organizer account already exists", nil)
+			response.Fail(c, http.StatusConflict, "ERROR", "Organizer account already exists")
 			return
 		}
-		response.InternalServerError(c, err)
+		response.InternalServerError(c)
 		return
 	}
 
@@ -88,13 +88,13 @@ func (h *Handler) Register(c *gin.Context) {
 		UpdatedAt:          newOrganizer.UpdatedAt,
 	}
 
-	response.Created(c, res)
+	response.Created(c, "Operation successful", res)
 }
 
 // GetMyOrganizer handles GET /organizers/me
 func (h *Handler) GetMyOrganizer(c *gin.Context) {
-	userID := middleware.GetUserID(c)
-	if userID == "" {
+	userID, ok := middleware.GetUserID(c)
+	if !ok {
 		response.Unauthorized(c, "Authentication required")
 		return
 	}
@@ -105,7 +105,7 @@ func (h *Handler) GetMyOrganizer(c *gin.Context) {
 			response.NotFound(c, "Organizer account not found")
 			return
 		}
-		response.InternalServerError(c, err)
+		response.InternalServerError(c)
 		return
 	}
 
@@ -122,20 +122,20 @@ func (h *Handler) GetMyOrganizer(c *gin.Context) {
 		UpdatedAt:          org.UpdatedAt,
 	}
 
-	response.OK(c, res)
+	response.OK(c, "Operation successful", res)
 }
 
 // GetOrganizer handles GET /organizers/:id (admin only)
 func (h *Handler) GetOrganizer(c *gin.Context) {
-	userID := middleware.GetUserID(c)
-	if userID == "" {
+	userID, ok := middleware.GetUserID(c)
+	if !ok {
 		response.Unauthorized(c, "Authentication required")
 		return
 	}
 
 	organizerID := c.Param("id")
 	if organizerID == "" {
-		response.Fail(c, http.StatusBadRequest, "Organizer ID required", nil)
+		response.Fail(c, http.StatusBadRequest, "ERROR", "Organizer ID required")
 		return
 	}
 
@@ -153,7 +153,7 @@ func (h *Handler) GetOrganizer(c *gin.Context) {
 			response.NotFound(c, "Organizer not found")
 			return
 		}
-		response.InternalServerError(c, err)
+		response.InternalServerError(c)
 		return
 	}
 
@@ -170,18 +170,18 @@ func (h *Handler) GetOrganizer(c *gin.Context) {
 		UpdatedAt:          org.UpdatedAt,
 	}
 
-	response.OK(c, res)
+	response.OK(c, "Operation successful", res)
 }
 
 // Update handles PUT /organizers/me
 func (h *Handler) Update(c *gin.Context) {
-	userID := middleware.GetUserID(c)
-	if userID == "" {
+	userID, ok := middleware.GetUserID(c)
+	if !ok {
 		response.Unauthorized(c, "Authentication required")
 		return
 	}
 
-	var req organizerdto.UpdateRequest
+	var req organizerdto.UpdateOrganizerRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
 		response.ValidationFail(c, err.Error())
 		return
@@ -202,7 +202,7 @@ func (h *Handler) Update(c *gin.Context) {
 			response.NotFound(c, "Organizer account not found")
 			return
 		}
-		response.InternalServerError(c, err)
+		response.InternalServerError(c)
 		return
 	}
 
@@ -219,20 +219,20 @@ func (h *Handler) Update(c *gin.Context) {
 		UpdatedAt:          updatedOrganizer.UpdatedAt,
 	}
 
-	response.OK(c, res)
+	response.OK(c, "Operation successful", res)
 }
 
 // Approve handles POST /organizers/:id/approve (admin only)
 func (h *Handler) Approve(c *gin.Context) {
-	userID := middleware.GetUserID(c)
-	if userID == "" {
+	userID, ok := middleware.GetUserID(c)
+	if !ok {
 		response.Unauthorized(c, "Authentication required")
 		return
 	}
 
 	organizerID := c.Param("id")
 	if organizerID == "" {
-		response.Fail(c, http.StatusBadRequest, "Organizer ID required", nil)
+		response.Fail(c, http.StatusBadRequest, "ERROR", "Organizer ID required")
 		return
 	}
 
@@ -250,11 +250,11 @@ func (h *Handler) Approve(c *gin.Context) {
 			response.NotFound(c, "Organizer not found")
 			return
 		}
-		if err == organizerdomain.ErrInvalidStatus {
-			response.Fail(c, http.StatusBadRequest, "Cannot approve organizer in current status", nil)
+		if err == organizerdomain.ErrInvalidVerificationStatus {
+			response.Fail(c, http.StatusBadRequest, "ERROR", "Cannot approve organizer in current status")
 			return
 		}
-		response.InternalServerError(c, err)
+		response.InternalServerError(c)
 		return
 	}
 
@@ -271,20 +271,20 @@ func (h *Handler) Approve(c *gin.Context) {
 		UpdatedAt:          approvedOrganizer.UpdatedAt,
 	}
 
-	response.OK(c, res)
+	response.OK(c, "Operation successful", res)
 }
 
 // Reject handles POST /organizers/:id/reject (admin only)
 func (h *Handler) Reject(c *gin.Context) {
-	userID := middleware.GetUserID(c)
-	if userID == "" {
+	userID, ok := middleware.GetUserID(c)
+	if !ok {
 		response.Unauthorized(c, "Authentication required")
 		return
 	}
 
 	organizerID := c.Param("id")
 	if organizerID == "" {
-		response.Fail(c, http.StatusBadRequest, "Organizer ID required", nil)
+		response.Fail(c, http.StatusBadRequest, "ERROR", "Organizer ID required")
 		return
 	}
 
@@ -302,11 +302,11 @@ func (h *Handler) Reject(c *gin.Context) {
 			response.NotFound(c, "Organizer not found")
 			return
 		}
-		if err == organizerdomain.ErrInvalidStatus {
-			response.Fail(c, http.StatusBadRequest, "Cannot reject organizer in current status", nil)
+		if err == organizerdomain.ErrInvalidVerificationStatus {
+			response.Fail(c, http.StatusBadRequest, "ERROR", "Cannot reject organizer in current status")
 			return
 		}
-		response.InternalServerError(c, err)
+		response.InternalServerError(c)
 		return
 	}
 
@@ -323,5 +323,6 @@ func (h *Handler) Reject(c *gin.Context) {
 		UpdatedAt:          rejectedOrganizer.UpdatedAt,
 	}
 
-	response.OK(c, res)
+	response.OK(c, "Operation successful", res)
 }
+

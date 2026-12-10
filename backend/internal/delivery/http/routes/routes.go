@@ -3,6 +3,7 @@ package routes
 import (
 	"github.com/gin-gonic/gin"
 
+	"github.com/Sam44556/ticket-booking/backend/internal/application/auth"
 	authhandler "github.com/Sam44556/ticket-booking/backend/internal/delivery/http/handler/auth"
 	bookinghandler "github.com/Sam44556/ticket-booking/backend/internal/delivery/http/handler/booking"
 	checkinhandler "github.com/Sam44556/ticket-booking/backend/internal/delivery/http/handler/checkin"
@@ -28,12 +29,7 @@ type Handlers struct {
 }
 
 type Dependencies struct {
-	JWTVerifier interface {
-		Verify(tokenString string) (*struct {
-			UserID string
-			Role   string
-		}, error)
-	}
+	JWTVerifier auth.TokenVerifier
 }
 
 func Register(

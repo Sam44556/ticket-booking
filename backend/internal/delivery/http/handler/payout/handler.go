@@ -4,6 +4,7 @@ import (
 	"net/http"
 
 	"github.com/Sam44556/ticket-booking/backend/internal/application/payout"
+	payoutdomain "github.com/Sam44556/ticket-booking/backend/internal/domain/payout"
 	payoutdto "github.com/Sam44556/ticket-booking/backend/internal/delivery/http/dto/payout"
 	"github.com/Sam44556/ticket-booking/backend/internal/delivery/http/middleware"
 	"github.com/Sam44556/ticket-booking/backend/internal/delivery/http/response"
@@ -42,8 +43,8 @@ func NewHandler(
 
 // RequestPayout handles POST /payouts
 func (h *Handler) RequestPayout(c *gin.Context) {
-	userID := middleware.GetUserID(c)
-	if userID == "" {
+	userID, ok := middleware.GetUserID(c)
+	if !ok {
 		response.Unauthorized(c, "Authentication required")
 		return
 	}
@@ -58,7 +59,7 @@ func (h *Handler) RequestPayout(c *gin.Context) {
 		OrganizerUserID:    userID,
 		Amount:             req.Amount,
 		Currency:           req.Currency,
-		Method:             req.Method,
+		Method:             payoutdomain.PayoutMethod(req.Method),
 		DestinationDetails: req.DestinationDetails,
 	}
 
@@ -76,7 +77,7 @@ func (h *Handler) RequestPayout(c *gin.Context) {
 			response.Forbidden(c, "Organizer approval required")
 			return
 		}
-		response.InternalServerError(c, err)
+		response.InternalServerError(c)
 		return
 	}
 
@@ -90,24 +91,24 @@ func (h *Handler) RequestPayout(c *gin.Context) {
 		Method:             string(newPayout.Method),
 		Status:             string(newPayout.Status),
 		DestinationDetails: newPayout.DestinationDetails,
-		RequestedAt:        newPayout.RequestedAt,
-		ProcessedAt:        newPayout.ProcessedAt,
+		CreatedAt:          newPayout.CreatedAt,
+		UpdatedAt:          newPayout.UpdatedAt,
 	}
 
-	response.Created(c, res)
+	response.Created(c, "Operation successful", res)
 }
 
 // GetPayout handles GET /payouts/:id
 func (h *Handler) GetPayout(c *gin.Context) {
-	userID := middleware.GetUserID(c)
-	if userID == "" {
+	userID, ok := middleware.GetUserID(c)
+	if !ok {
 		response.Unauthorized(c, "Authentication required")
 		return
 	}
 
 	payoutID := c.Param("id")
 	if payoutID == "" {
-		response.Fail(c, http.StatusBadRequest, "Payout ID required", nil)
+		response.Fail(c, http.StatusBadRequest, "ERROR", "Payout ID required")
 		return
 	}
 
@@ -125,7 +126,7 @@ func (h *Handler) GetPayout(c *gin.Context) {
 			response.Forbidden(c, "Access denied")
 			return
 		}
-		response.InternalServerError(c, err)
+		response.InternalServerError(c)
 		return
 	}
 
@@ -139,19 +140,19 @@ func (h *Handler) GetPayout(c *gin.Context) {
 		Method:             string(payoutData.Method),
 		Status:             string(payoutData.Status),
 		DestinationDetails: payoutData.DestinationDetails,
-		RequestedAt:        payoutData.RequestedAt,
-		ProcessedAt:        payoutData.ProcessedAt,
+		CreatedAt:          payoutData.CreatedAt,
+		UpdatedAt:          payoutData.UpdatedAt,
 		ExternalReference:  payoutData.ExternalReference,
 		AdminNote:          payoutData.AdminNote,
 	}
 
-	response.OK(c, res)
+	response.OK(c, "Operation successful", res)
 }
 
 // ListPayouts handles GET /payouts
 func (h *Handler) ListPayouts(c *gin.Context) {
-	userID := middleware.GetUserID(c)
-	if userID == "" {
+	userID, ok := middleware.GetUserID(c)
+	if !ok {
 		response.Unauthorized(c, "Authentication required")
 		return
 	}
@@ -162,7 +163,7 @@ func (h *Handler) ListPayouts(c *gin.Context) {
 			response.NotFound(c, "Organizer account not found")
 			return
 		}
-		response.InternalServerError(c, err)
+		response.InternalServerError(c)
 		return
 	}
 
@@ -178,27 +179,27 @@ func (h *Handler) ListPayouts(c *gin.Context) {
 			Method:             string(p.Method),
 			Status:             string(p.Status),
 			DestinationDetails: p.DestinationDetails,
-			RequestedAt:        p.RequestedAt,
-			ProcessedAt:        p.ProcessedAt,
+			CreatedAt:          p.CreatedAt,
+			UpdatedAt:          p.UpdatedAt,
 			ExternalReference:  p.ExternalReference,
 			AdminNote:          p.AdminNote,
 		})
 	}
 
-	response.OK(c, items)
+	response.OK(c, "Operation successful", items)
 }
 
 // ApprovePayout handles POST /payouts/:id/approve (admin only)
 func (h *Handler) ApprovePayout(c *gin.Context) {
-	userID := middleware.GetUserID(c)
-	if userID == "" {
+	userID, ok := middleware.GetUserID(c)
+	if !ok {
 		response.Unauthorized(c, "Authentication required")
 		return
 	}
 
 	payoutID := c.Param("id")
 	if payoutID == "" {
-		response.Fail(c, http.StatusBadRequest, "Payout ID required", nil)
+		response.Fail(c, http.StatusBadRequest, "ERROR", "Payout ID required")
 		return
 	}
 
@@ -212,7 +213,7 @@ func (h *Handler) ApprovePayout(c *gin.Context) {
 			response.NotFound(c, "Payout not found")
 			return
 		}
-		response.InternalServerError(c, err)
+		response.InternalServerError(c)
 		return
 	}
 
@@ -226,30 +227,30 @@ func (h *Handler) ApprovePayout(c *gin.Context) {
 		Method:             string(approvedPayout.Method),
 		Status:             string(approvedPayout.Status),
 		DestinationDetails: approvedPayout.DestinationDetails,
-		RequestedAt:        approvedPayout.RequestedAt,
-		ProcessedAt:        approvedPayout.ProcessedAt,
+		CreatedAt:          approvedPayout.CreatedAt,
+		UpdatedAt:          approvedPayout.UpdatedAt,
 		ExternalReference:  approvedPayout.ExternalReference,
 		AdminNote:          approvedPayout.AdminNote,
 	}
 
-	response.OK(c, res)
+	response.OK(c, "Operation successful", res)
 }
 
 // RejectPayout handles POST /payouts/:id/reject (admin only)
 func (h *Handler) RejectPayout(c *gin.Context) {
-	userID := middleware.GetUserID(c)
-	if userID == "" {
+	userID, ok := middleware.GetUserID(c)
+	if !ok {
 		response.Unauthorized(c, "Authentication required")
 		return
 	}
 
 	payoutID := c.Param("id")
 	if payoutID == "" {
-		response.Fail(c, http.StatusBadRequest, "Payout ID required", nil)
+		response.Fail(c, http.StatusBadRequest, "ERROR", "Payout ID required")
 		return
 	}
 
-	var req payoutdto.AdminActionRequest
+	var req payoutdto.ReviewPayoutRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
 		response.ValidationFail(c, err.Error())
 		return
@@ -275,7 +276,7 @@ func (h *Handler) RejectPayout(c *gin.Context) {
 			response.ValidationFail(c, "Invalid rejection data")
 			return
 		}
-		response.InternalServerError(c, err)
+		response.InternalServerError(c)
 		return
 	}
 
@@ -289,30 +290,30 @@ func (h *Handler) RejectPayout(c *gin.Context) {
 		Method:             string(rejectedPayout.Method),
 		Status:             string(rejectedPayout.Status),
 		DestinationDetails: rejectedPayout.DestinationDetails,
-		RequestedAt:        rejectedPayout.RequestedAt,
-		ProcessedAt:        rejectedPayout.ProcessedAt,
+		CreatedAt:          rejectedPayout.CreatedAt,
+		UpdatedAt:          rejectedPayout.UpdatedAt,
 		ExternalReference:  rejectedPayout.ExternalReference,
 		AdminNote:          rejectedPayout.AdminNote,
 	}
 
-	response.OK(c, res)
+	response.OK(c, "Operation successful", res)
 }
 
 // MarkPaid handles POST /payouts/:id/mark-paid (admin only)
 func (h *Handler) MarkPaid(c *gin.Context) {
-	userID := middleware.GetUserID(c)
-	if userID == "" {
+	userID, ok := middleware.GetUserID(c)
+	if !ok {
 		response.Unauthorized(c, "Authentication required")
 		return
 	}
 
 	payoutID := c.Param("id")
 	if payoutID == "" {
-		response.Fail(c, http.StatusBadRequest, "Payout ID required", nil)
+		response.Fail(c, http.StatusBadRequest, "ERROR", "Payout ID required")
 		return
 	}
 
-	var req payoutdto.MarkPaidRequest
+	var req payoutdto.MarkPayoutPaidRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
 		response.ValidationFail(c, err.Error())
 		return
@@ -338,7 +339,7 @@ func (h *Handler) MarkPaid(c *gin.Context) {
 			response.ValidationFail(c, "Invalid payment data")
 			return
 		}
-		response.InternalServerError(c, err)
+		response.InternalServerError(c)
 		return
 	}
 
@@ -352,30 +353,30 @@ func (h *Handler) MarkPaid(c *gin.Context) {
 		Method:             string(paidPayout.Method),
 		Status:             string(paidPayout.Status),
 		DestinationDetails: paidPayout.DestinationDetails,
-		RequestedAt:        paidPayout.RequestedAt,
-		ProcessedAt:        paidPayout.ProcessedAt,
+		CreatedAt:          paidPayout.CreatedAt,
+		UpdatedAt:          paidPayout.UpdatedAt,
 		ExternalReference:  paidPayout.ExternalReference,
 		AdminNote:          paidPayout.AdminNote,
 	}
 
-	response.OK(c, res)
+	response.OK(c, "Operation successful", res)
 }
 
 // MarkFailed handles POST /payouts/:id/mark-failed (admin only)
 func (h *Handler) MarkFailed(c *gin.Context) {
-	userID := middleware.GetUserID(c)
-	if userID == "" {
+	userID, ok := middleware.GetUserID(c)
+	if !ok {
 		response.Unauthorized(c, "Authentication required")
 		return
 	}
 
 	payoutID := c.Param("id")
 	if payoutID == "" {
-		response.Fail(c, http.StatusBadRequest, "Payout ID required", nil)
+		response.Fail(c, http.StatusBadRequest, "ERROR", "Payout ID required")
 		return
 	}
 
-	var req payoutdto.AdminActionRequest
+	var req payoutdto.ReviewPayoutRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
 		response.ValidationFail(c, err.Error())
 		return
@@ -401,7 +402,7 @@ func (h *Handler) MarkFailed(c *gin.Context) {
 			response.ValidationFail(c, "Invalid failure data")
 			return
 		}
-		response.InternalServerError(c, err)
+		response.InternalServerError(c)
 		return
 	}
 
@@ -415,11 +416,12 @@ func (h *Handler) MarkFailed(c *gin.Context) {
 		Method:             string(failedPayout.Method),
 		Status:             string(failedPayout.Status),
 		DestinationDetails: failedPayout.DestinationDetails,
-		RequestedAt:        failedPayout.RequestedAt,
-		ProcessedAt:        failedPayout.ProcessedAt,
+		CreatedAt:          failedPayout.CreatedAt,
+		UpdatedAt:          failedPayout.UpdatedAt,
 		ExternalReference:  failedPayout.ExternalReference,
 		AdminNote:          failedPayout.AdminNote,
 	}
 
-	response.OK(c, res)
+	response.OK(c, "Operation successful", res)
 }
+

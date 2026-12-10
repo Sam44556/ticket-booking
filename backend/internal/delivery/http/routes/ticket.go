@@ -13,7 +13,7 @@ func registerPublicTicketRoutes(
 	handler *tickethandler.Handler,
 ) {
 	// Public browsing of ticket types for an event
-	router.GET("/events/:eventId/tickets", handler.List)
+	router.GET("/events/:id/tickets", handler.List)
 	router.GET("/tickets/:id", handler.Get)
 }
 
@@ -22,7 +22,7 @@ func registerProtectedTicketRoutes(
 	router *gin.RouterGroup,
 	handler *tickethandler.Handler,
 ) {
-	tickets := router.Group("/events/:eventId/tickets")
+	tickets := router.Group("/events/:id/tickets")
 	tickets.Use(middleware.RequireRoles("organizer"))
 
 	// Organizer operations

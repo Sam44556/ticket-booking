@@ -4,6 +4,7 @@ import (
 	"net/http"
 
 	"github.com/Sam44556/ticket-booking/backend/internal/application/pos"
+	posdomain "github.com/Sam44556/ticket-booking/backend/internal/domain/pos"
 	posdto "github.com/Sam44556/ticket-booking/backend/internal/delivery/http/dto/pos"
 	"github.com/Sam44556/ticket-booking/backend/internal/delivery/http/middleware"
 	"github.com/Sam44556/ticket-booking/backend/internal/delivery/http/response"
@@ -36,8 +37,8 @@ func NewHandler(
 
 // AssignStaff handles POST /pos/staff
 func (h *Handler) AssignStaff(c *gin.Context) {
-	userID := middleware.GetUserID(c)
-	if userID == "" {
+	userID, ok := middleware.GetUserID(c)
+	if !ok {
 		response.Unauthorized(c, "Authentication required")
 		return
 	}
@@ -50,8 +51,8 @@ func (h *Handler) AssignStaff(c *gin.Context) {
 
 	input := pos.AssignStaffInput{
 		OrganizerUserID: userID,
-		StaffUserID:     req.StaffUserID,
-		Role:            req.Role,
+		StaffUserID:     req.UserID,
+		Role:            posdomain.StaffRole(req.Role),
 	}
 
 	err := h.assignStaff.Execute(c.Request.Context(), input)
@@ -73,20 +74,20 @@ func (h *Handler) AssignStaff(c *gin.Context) {
 			return
 		}
 		if err == pos.ErrStaffAlreadyExists {
-			response.Fail(c, http.StatusConflict, "Staff already assigned", nil)
+			response.Fail(c, http.StatusConflict, "ERROR", "Staff already assigned")
 			return
 		}
-		response.InternalServerError(c, err)
+		response.InternalServerError(c)
 		return
 	}
 
-	response.Created(c, gin.H{"message": "Staff assigned successfully"})
+	response.Created(c, "Staff assigned successfully", gin.H{})
 }
 
 // ListStaff handles GET /pos/staff
 func (h *Handler) ListStaff(c *gin.Context) {
-	userID := middleware.GetUserID(c)
-	if userID == "" {
+	userID, ok := middleware.GetUserID(c)
+	if !ok {
 		response.Unauthorized(c, "Authentication required")
 		return
 	}
@@ -101,7 +102,7 @@ func (h *Handler) ListStaff(c *gin.Context) {
 			response.Forbidden(c, "Organizer approval required")
 			return
 		}
-		response.InternalServerError(c, err)
+		response.InternalServerError(c)
 		return
 	}
 
@@ -112,25 +113,25 @@ func (h *Handler) ListStaff(c *gin.Context) {
 			OrganizerID: s.OrganizerID,
 			UserID:      s.UserID,
 			AssignedBy:  s.AssignedBy,
-			StaffRole:   string(s.StaffRole),
-			AssignedAt:  s.AssignedAt,
+			Role:        string(s.StaffRole),
+			CreatedAt:   s.CreatedAt,
 		})
 	}
 
-	response.OK(c, items)
+	response.OK(c, "Operation successful", items)
 }
 
 // UpdateStaffRole handles PUT /pos/staff/:id/role
 func (h *Handler) UpdateStaffRole(c *gin.Context) {
-	userID := middleware.GetUserID(c)
-	if userID == "" {
+	userID, ok := middleware.GetUserID(c)
+	if !ok {
 		response.Unauthorized(c, "Authentication required")
 		return
 	}
 
 	staffUserID := c.Param("id")
 	if staffUserID == "" {
-		response.Fail(c, http.StatusBadRequest, "Staff user ID required", nil)
+		response.Fail(c, http.StatusBadRequest, "ERROR", "Staff user ID required")
 		return
 	}
 
@@ -143,7 +144,7 @@ func (h *Handler) UpdateStaffRole(c *gin.Context) {
 	input := pos.UpdateStaffRoleInput{
 		OrganizerUserID: userID,
 		StaffUserID:     staffUserID,
-		NewRole:         req.NewRole,
+		NewRole:         posdomain.StaffRole(req.Role),
 	}
 
 	err := h.updateStaffRole.Execute(c.Request.Context(), input)
@@ -164,24 +165,24 @@ func (h *Handler) UpdateStaffRole(c *gin.Context) {
 			response.ValidationFail(c, "Invalid staff role")
 			return
 		}
-		response.InternalServerError(c, err)
+		response.InternalServerError(c)
 		return
 	}
 
-	response.OK(c, gin.H{"message": "Staff role updated successfully"})
+	response.OK(c, "Staff role updated successfully", gin.H{})
 }
 
 // RemoveStaff handles DELETE /pos/staff/:id
 func (h *Handler) RemoveStaff(c *gin.Context) {
-	userID := middleware.GetUserID(c)
-	if userID == "" {
+	userID, ok := middleware.GetUserID(c)
+	if !ok {
 		response.Unauthorized(c, "Authentication required")
 		return
 	}
 
 	staffUserID := c.Param("id")
 	if staffUserID == "" {
-		response.Fail(c, http.StatusBadRequest, "Staff user ID required", nil)
+		response.Fail(c, http.StatusBadRequest, "ERROR", "Staff user ID required")
 		return
 	}
 
@@ -205,10 +206,10 @@ func (h *Handler) RemoveStaff(c *gin.Context) {
 			return
 		}
 		if err == pos.ErrCannotRemoveSelf {
-			response.Fail(c, http.StatusBadRequest, "Cannot remove self", nil)
+			response.Fail(c, http.StatusBadRequest, "ERROR", "Cannot remove self")
 			return
 		}
-		response.InternalServerError(c, err)
+		response.InternalServerError(c)
 		return
 	}
 
@@ -217,8 +218,8 @@ func (h *Handler) RemoveStaff(c *gin.Context) {
 
 // SellTickets handles POST /pos/sales
 func (h *Handler) SellTickets(c *gin.Context) {
-	userID := middleware.GetUserID(c)
-	if userID == "" {
+	userID, ok := middleware.GetUserID(c)
+	if !ok {
 		response.Unauthorized(c, "Authentication required")
 		return
 	}
@@ -269,19 +270,19 @@ func (h *Handler) SellTickets(c *gin.Context) {
 			return
 		}
 		if err == pos.ErrCashSaleFailed {
-			response.Fail(c, http.StatusBadRequest, "Cash sale failed", nil)
+			response.Fail(c, http.StatusBadRequest, "ERROR", "Cash sale failed")
 			return
 		}
-		response.InternalServerError(c, err)
+		response.InternalServerError(c)
 		return
 	}
 
 	res := posdto.CashSaleResponse{
 		BookingReference: result.Booking.BookingReference,
 		PaymentReference: result.Payment.ID,
-		TotalAmount:      result.Payment.Amount,
-		Status:           string(result.Payment.Status),
-	}
+		TotalAmount:      result.Payment.Amount,	}
 
-	response.Created(c, res)
+	response.Created(c, "Operation successful", res)
 }
+
+

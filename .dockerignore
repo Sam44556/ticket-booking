@@ -1,0 +1,11 @@
+# Root level dockerignore
+*.md
+.git
+.gitignore
+.env
+.env.local
+*.log
+.DS_Store
+*.txt
+node_modules
+dist

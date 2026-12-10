@@ -43,13 +43,13 @@ func NewHandler(
 
 // Create handles POST /events
 func (h *Handler) Create(c *gin.Context) {
-	userID := middleware.GetUserID(c)
-	if userID == "" {
+	userID, ok := middleware.GetUserID(c)
+	if !ok {
 		response.Unauthorized(c, "Authentication required")
 		return
 	}
 
-	var req eventdto.CreateRequest
+	var req eventdto.CreateEventRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
 		response.ValidationFail(c, err.Error())
 		return
@@ -77,7 +77,7 @@ func (h *Handler) Create(c *gin.Context) {
 			response.Forbidden(c, "Organizer approval required")
 			return
 		}
-		response.InternalServerError(c, err)
+		response.InternalServerError(c)
 		return
 	}
 
@@ -97,20 +97,20 @@ func (h *Handler) Create(c *gin.Context) {
 		UpdatedAt:    newEvent.UpdatedAt,
 	}
 
-	response.Created(c, res)
+	response.Created(c, "Event created successfully", res)
 }
 
 // Get handles GET /events/:id
 func (h *Handler) Get(c *gin.Context) {
-	userID := middleware.GetUserID(c)
-	if userID == "" {
+	userID, ok := middleware.GetUserID(c)
+	if !ok {
 		response.Unauthorized(c, "Authentication required")
 		return
 	}
 
 	eventID := c.Param("id")
 	if eventID == "" {
-		response.Fail(c, http.StatusBadRequest, "Event ID required", nil)
+		response.Fail(c, http.StatusBadRequest, "MISSING_ID", "Event ID required")
 		return
 	}
 
@@ -128,37 +128,22 @@ func (h *Handler) Get(c *gin.Context) {
 			response.NotFound(c, "Event not found")
 			return
 		}
-		if err == event.ErrAccessDenied {
+		if err == event.ErrUnauthorized {
 			response.Forbidden(c, "Access denied")
 			return
 		}
-		response.InternalServerError(c, err)
+		response.InternalServerError(c)
 		return
 	}
 
-	res := eventdto.EventResponse{
-		ID:           evt.ID,
-		OrganizerID:  evt.OrganizerID,
-		Title:        evt.Title,
-		Description:  evt.Description,
-		Category:     string(evt.Category),
-		VenueName:    evt.VenueName,
-		VenueAddress: evt.VenueAddress,
-		StartsAt:     evt.StartsAt,
-		EndsAt:       evt.EndsAt,
-		EventImage:   evt.EventImage,
-		Status:       string(evt.Status),
-		CreatedAt:    evt.CreatedAt,
-		UpdatedAt:    evt.UpdatedAt,
-	}
-
-	response.OK(c, res)
+	res := mapEventToResponse(evt)
+	response.OK(c, "Event retrieved successfully", res)
 }
 
 // List handles GET /events
 func (h *Handler) List(c *gin.Context) {
-	userID := middleware.GetUserID(c)
-	if userID == "" {
+	userID, ok := middleware.GetUserID(c)
+	if !ok {
 		response.Unauthorized(c, "Authentication required")
 		return
 	}
@@ -173,47 +158,33 @@ func (h *Handler) List(c *gin.Context) {
 			response.Forbidden(c, "Organizer approval required")
 			return
 		}
-		response.InternalServerError(c, err)
+		response.InternalServerError(c)
 		return
 	}
 
 	var items []eventdto.EventResponse
 	for _, evt := range events {
-		items = append(items, eventdto.EventResponse{
-			ID:           evt.ID,
-			OrganizerID:  evt.OrganizerID,
-			Title:        evt.Title,
-			Description:  evt.Description,
-			Category:     string(evt.Category),
-			VenueName:    evt.VenueName,
-			VenueAddress: evt.VenueAddress,
-			StartsAt:     evt.StartsAt,
-			EndsAt:       evt.EndsAt,
-			EventImage:   evt.EventImage,
-			Status:       string(evt.Status),
-			CreatedAt:    evt.CreatedAt,
-			UpdatedAt:    evt.UpdatedAt,
-		})
+		items = append(items, mapEventToResponse(evt))
 	}
 
-	response.OK(c, items)
+	response.OK(c, "Events retrieved successfully", items)
 }
 
 // Update handles PUT /events/:id
 func (h *Handler) Update(c *gin.Context) {
-	userID := middleware.GetUserID(c)
-	if userID == "" {
+	userID, ok := middleware.GetUserID(c)
+	if !ok {
 		response.Unauthorized(c, "Authentication required")
 		return
 	}
 
 	eventID := c.Param("id")
 	if eventID == "" {
-		response.Fail(c, http.StatusBadRequest, "Event ID required", nil)
+		response.Fail(c, http.StatusBadRequest, "MISSING_ID", "Event ID required")
 		return
 	}
 
-	var req eventdto.UpdateRequest
+	var req eventdto.UpdateEventRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
 		response.ValidationFail(c, err.Error())
 		return
@@ -246,44 +217,29 @@ func (h *Handler) Update(c *gin.Context) {
 			response.NotFound(c, "Event not found")
 			return
 		}
-		if err == event.ErrAccessDenied {
+		if err == event.ErrUnauthorized {
 			response.Forbidden(c, "Access denied")
 			return
 		}
-		response.InternalServerError(c, err)
+		response.InternalServerError(c)
 		return
 	}
 
-	res := eventdto.EventResponse{
-		ID:           updatedEvent.ID,
-		OrganizerID:  updatedEvent.OrganizerID,
-		Title:        updatedEvent.Title,
-		Description:  updatedEvent.Description,
-		Category:     string(updatedEvent.Category),
-		VenueName:    updatedEvent.VenueName,
-		VenueAddress: updatedEvent.VenueAddress,
-		StartsAt:     updatedEvent.StartsAt,
-		EndsAt:       updatedEvent.EndsAt,
-		EventImage:   updatedEvent.EventImage,
-		Status:       string(updatedEvent.Status),
-		CreatedAt:    updatedEvent.CreatedAt,
-		UpdatedAt:    updatedEvent.UpdatedAt,
-	}
-
-	response.OK(c, res)
+	res := mapEventToResponse(updatedEvent)
+	response.OK(c, "Event updated successfully", res)
 }
 
 // Publish handles POST /events/:id/publish
 func (h *Handler) Publish(c *gin.Context) {
-	userID := middleware.GetUserID(c)
-	if userID == "" {
+	userID, ok := middleware.GetUserID(c)
+	if !ok {
 		response.Unauthorized(c, "Authentication required")
 		return
 	}
 
 	eventID := c.Param("id")
 	if eventID == "" {
-		response.Fail(c, http.StatusBadRequest, "Event ID required", nil)
+		response.Fail(c, http.StatusBadRequest, "MISSING_ID", "Event ID required")
 		return
 	}
 
@@ -301,48 +257,33 @@ func (h *Handler) Publish(c *gin.Context) {
 			response.NotFound(c, "Event not found")
 			return
 		}
-		if err == event.ErrAccessDenied {
+		if err == event.ErrUnauthorized {
 			response.Forbidden(c, "Access denied")
 			return
 		}
 		if err == eventdomain.ErrInvalidStatus {
-			response.Fail(c, http.StatusBadRequest, "Event cannot be published in current status", nil)
+			response.Fail(c, http.StatusBadRequest, "INVALID_STATUS", "Event cannot be published in current status")
 			return
 		}
-		response.InternalServerError(c, err)
+		response.InternalServerError(c)
 		return
 	}
 
-	res := eventdto.EventResponse{
-		ID:           publishedEvent.ID,
-		OrganizerID:  publishedEvent.OrganizerID,
-		Title:        publishedEvent.Title,
-		Description:  publishedEvent.Description,
-		Category:     string(publishedEvent.Category),
-		VenueName:    publishedEvent.VenueName,
-		VenueAddress: publishedEvent.VenueAddress,
-		StartsAt:     publishedEvent.StartsAt,
-		EndsAt:       publishedEvent.EndsAt,
-		EventImage:   publishedEvent.EventImage,
-		Status:       string(publishedEvent.Status),
-		CreatedAt:    publishedEvent.CreatedAt,
-		UpdatedAt:    publishedEvent.UpdatedAt,
-	}
-
-	response.OK(c, res)
+	res := mapEventToResponse(publishedEvent)
+	response.OK(c, "Event published successfully", res)
 }
 
 // Cancel handles POST /events/:id/cancel
 func (h *Handler) Cancel(c *gin.Context) {
-	userID := middleware.GetUserID(c)
-	if userID == "" {
+	userID, ok := middleware.GetUserID(c)
+	if !ok {
 		response.Unauthorized(c, "Authentication required")
 		return
 	}
 
 	eventID := c.Param("id")
 	if eventID == "" {
-		response.Fail(c, http.StatusBadRequest, "Event ID required", nil)
+		response.Fail(c, http.StatusBadRequest, "MISSING_ID", "Event ID required")
 		return
 	}
 
@@ -360,48 +301,33 @@ func (h *Handler) Cancel(c *gin.Context) {
 			response.NotFound(c, "Event not found")
 			return
 		}
-		if err == event.ErrAccessDenied {
+		if err == event.ErrUnauthorized {
 			response.Forbidden(c, "Access denied")
 			return
 		}
 		if err == eventdomain.ErrInvalidStatus {
-			response.Fail(c, http.StatusBadRequest, "Event cannot be cancelled in current status", nil)
+			response.Fail(c, http.StatusBadRequest, "INVALID_STATUS", "Event cannot be cancelled in current status")
 			return
 		}
-		response.InternalServerError(c, err)
+		response.InternalServerError(c)
 		return
 	}
 
-	res := eventdto.EventResponse{
-		ID:           cancelledEvent.ID,
-		OrganizerID:  cancelledEvent.OrganizerID,
-		Title:        cancelledEvent.Title,
-		Description:  cancelledEvent.Description,
-		Category:     string(cancelledEvent.Category),
-		VenueName:    cancelledEvent.VenueName,
-		VenueAddress: cancelledEvent.VenueAddress,
-		StartsAt:     cancelledEvent.StartsAt,
-		EndsAt:       cancelledEvent.EndsAt,
-		EventImage:   cancelledEvent.EventImage,
-		Status:       string(cancelledEvent.Status),
-		CreatedAt:    cancelledEvent.CreatedAt,
-		UpdatedAt:    cancelledEvent.UpdatedAt,
-	}
-
-	response.OK(c, res)
+	res := mapEventToResponse(cancelledEvent)
+	response.OK(c, "Event cancelled successfully", res)
 }
 
 // Delete handles DELETE /events/:id
 func (h *Handler) Delete(c *gin.Context) {
-	userID := middleware.GetUserID(c)
-	if userID == "" {
+	userID, ok := middleware.GetUserID(c)
+	if !ok {
 		response.Unauthorized(c, "Authentication required")
 		return
 	}
 
 	eventID := c.Param("id")
 	if eventID == "" {
-		response.Fail(c, http.StatusBadRequest, "Event ID required", nil)
+		response.Fail(c, http.StatusBadRequest, "MISSING_ID", "Event ID required")
 		return
 	}
 
@@ -419,17 +345,35 @@ func (h *Handler) Delete(c *gin.Context) {
 			response.NotFound(c, "Event not found")
 			return
 		}
-		if err == event.ErrAccessDenied {
+		if err == event.ErrUnauthorized {
 			response.Forbidden(c, "Access denied")
 			return
 		}
 		if err == event.ErrCannotDeletePublishedEvent {
-			response.Fail(c, http.StatusBadRequest, "Cannot delete published event", nil)
+			response.Fail(c, http.StatusBadRequest, "CANNOT_DELETE", "Cannot delete published event")
 			return
 		}
-		response.InternalServerError(c, err)
+		response.InternalServerError(c)
 		return
 	}
 
 	response.NoContent(c)
+}
+
+func mapEventToResponse(evt *eventdomain.Event) eventdto.EventResponse {
+	return eventdto.EventResponse{
+		ID:           evt.ID,
+		OrganizerID:  evt.OrganizerID,
+		Title:        evt.Title,
+		Description:  evt.Description,
+		Category:     string(evt.Category),
+		VenueName:    evt.VenueName,
+		VenueAddress: evt.VenueAddress,
+		StartsAt:     evt.StartsAt,
+		EndsAt:       evt.EndsAt,
+		EventImage:   evt.EventImage,
+		Status:       string(evt.Status),
+		CreatedAt:    evt.CreatedAt,
+		UpdatedAt:    evt.UpdatedAt,
+	}
 }

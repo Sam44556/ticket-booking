@@ -6,12 +6,16 @@ type RegisterOrganizerRequest struct {
 	OrganizationName string `json:"organization_name" binding:"required,min=2,max=150"`
 	ContactEmail     string `json:"contact_email" binding:"required,email"`
 	ContactPhone     string `json:"contact_phone" binding:"required,min=7,max=20"`
+	Description      string `json:"description" binding:"omitempty,max=1000"`
+	Address          string `json:"address" binding:"omitempty,max=500"`
 }
 
 type UpdateOrganizerRequest struct {
 	OrganizationName string `json:"organization_name" binding:"required,min=2,max=150"`
 	ContactEmail     string `json:"contact_email" binding:"required,email"`
 	ContactPhone     string `json:"contact_phone" binding:"required,min=7,max=20"`
+	Description      string `json:"description" binding:"omitempty,max=1000"`
+	Address          string `json:"address" binding:"omitempty,max=500"`
 }
 
 type OrganizerResponse struct {
@@ -20,6 +24,8 @@ type OrganizerResponse struct {
 	OrganizationName   string    `json:"organization_name"`
 	ContactEmail       string    `json:"contact_email"`
 	ContactPhone       string    `json:"contact_phone"`
+	Description        string    `json:"description"`
+	Address            string    `json:"address"`
 	VerificationStatus string    `json:"verification_status"`
 	CreatedAt          time.Time `json:"created_at"`
 	UpdatedAt          time.Time `json:"updated_at"`

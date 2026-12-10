@@ -19,5 +19,5 @@ func registerPaymentRoutes(
 	payments.POST("/:id/refund", handler.Refund)
 
 	// List payments for a booking
-	router.GET("/bookings/:bookingId/payments", handler.List)
+	router.GET("/bookings/:id/payments", handler.List)
 }

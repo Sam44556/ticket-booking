@@ -11,9 +11,9 @@ import (
 )
 
 type Handler struct {
-	scanTicket     *checkin.ScanTicketUseCase
-	getCheckIn     *checkin.GetCheckInUseCase
-	listCheckIns   *checkin.ListCheckInsUseCase
+	scanTicket   *checkin.ScanTicketUseCase
+	getCheckIn   *checkin.GetCheckInUseCase
+	listCheckIns *checkin.ListCheckInsUseCase
 }
 
 func NewHandler(
@@ -30,8 +30,8 @@ func NewHandler(
 
 // ScanTicket handles POST /check-ins/scan
 func (h *Handler) ScanTicket(c *gin.Context) {
-	userID := middleware.GetUserID(c)
-	if userID == "" {
+	userID, ok := middleware.GetUserID(c)
+	if !ok {
 		response.Unauthorized(c, "Authentication required")
 		return
 	}
@@ -51,7 +51,7 @@ func (h *Handler) ScanTicket(c *gin.Context) {
 	checkIn, err := h.scanTicket.Execute(c.Request.Context(), input)
 	if err != nil {
 		if err == checkin.ErrTicketNotValid {
-			response.Fail(c, http.StatusBadRequest, "Ticket is not valid", nil)
+			response.Fail(c, http.StatusBadRequest, "TICKET_INVALID", "Ticket is not valid")
 			return
 		}
 		if err == checkin.ErrTicketNotFound {
@@ -67,14 +67,14 @@ func (h *Handler) ScanTicket(c *gin.Context) {
 			return
 		}
 		if err == checkin.ErrTicketAlreadyUsed {
-			response.Fail(c, http.StatusConflict, "Ticket already checked in", nil)
+			response.Fail(c, http.StatusConflict, "TICKET_USED", "Ticket already checked in")
 			return
 		}
 		if err == checkin.ErrCheckInFailed {
-			response.Fail(c, http.StatusBadRequest, "Check-in failed", nil)
+			response.Fail(c, http.StatusBadRequest, "CHECKIN_FAILED", "Check-in failed")
 			return
 		}
-		response.InternalServerError(c, err)
+		response.InternalServerError(c)
 		return
 	}
 
@@ -86,20 +86,20 @@ func (h *Handler) ScanTicket(c *gin.Context) {
 		Notes:         checkIn.Notes,
 	}
 
-	response.Created(c, res)
+	response.Created(c, "Ticket checked in successfully", res)
 }
 
 // GetCheckIn handles GET /check-ins/:ticketId
 func (h *Handler) GetCheckIn(c *gin.Context) {
-	userID := middleware.GetUserID(c)
-	if userID == "" {
+	userID, ok := middleware.GetUserID(c)
+	if !ok {
 		response.Unauthorized(c, "Authentication required")
 		return
 	}
 
 	ticketID := c.Param("ticketId")
 	if ticketID == "" {
-		response.Fail(c, http.StatusBadRequest, "Ticket ID required", nil)
+		response.Fail(c, http.StatusBadRequest, "MISSING_ID", "Ticket ID required")
 		return
 	}
 
@@ -113,7 +113,7 @@ func (h *Handler) GetCheckIn(c *gin.Context) {
 			response.Forbidden(c, "Access denied")
 			return
 		}
-		response.InternalServerError(c, err)
+		response.InternalServerError(c)
 		return
 	}
 
@@ -125,13 +125,13 @@ func (h *Handler) GetCheckIn(c *gin.Context) {
 		Notes:         checkIn.Notes,
 	}
 
-	response.OK(c, res)
+	response.OK(c, "Check-in retrieved successfully", res)
 }
 
 // ListCheckIns handles GET /check-ins
 func (h *Handler) ListCheckIns(c *gin.Context) {
-	userID := middleware.GetUserID(c)
-	if userID == "" {
+	userID, ok := middleware.GetUserID(c)
+	if !ok {
 		response.Unauthorized(c, "Authentication required")
 		return
 	}
@@ -142,7 +142,7 @@ func (h *Handler) ListCheckIns(c *gin.Context) {
 			response.Forbidden(c, "Access denied")
 			return
 		}
-		response.InternalServerError(c, err)
+		response.InternalServerError(c)
 		return
 	}
 
@@ -157,5 +157,5 @@ func (h *Handler) ListCheckIns(c *gin.Context) {
 		})
 	}
 
-	response.OK(c, items)
+	response.OK(c, "Check-ins retrieved successfully", items)
 }

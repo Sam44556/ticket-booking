@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"errors"
 
+	checkinapp "github.com/Sam44556/ticket-booking/backend/internal/application/checkin"
 	ticketdomain "github.com/Sam44556/ticket-booking/backend/internal/domain/ticket"
 
 	"github.com/jackc/pgx/v5"
@@ -262,11 +263,7 @@ func sqlNullString(s string) sql.NullString {
 func (r *TicketRepository) GetTicketForCheckIn(
 	ctx context.Context,
 	qrCode string,
-) (*struct {
-	ID          string
-	OrganizerID string
-	Status      string
-}, error) {
+) (*checkinapp.TicketForCheckIn, error) {
 	query := `
 		SELECT 
 			t.id,
@@ -278,11 +275,7 @@ func (r *TicketRepository) GetTicketForCheckIn(
 		WHERE t.qr_code = $1
 	`
 
-	var result struct {
-		ID          string
-		OrganizerID string
-		Status      string
-	}
+	var result checkinapp.TicketForCheckIn
 
 	err := r.db.QueryRow(ctx, query, qrCode).Scan(
 		&result.ID,
