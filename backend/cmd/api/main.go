@@ -56,8 +56,28 @@ import (
 
 	// Domain types
 	payment "github.com/Sam44556/ticket-booking/backend/internal/domain/payment"
+
+	// Swagger docs
+	_ "github.com/Sam44556/ticket-booking/backend/docs"
+	swaggerFiles "github.com/swaggo/files"
+	ginSwagger "github.com/swaggo/gin-swagger"
 )
 
+// @title           Ticket Booking API
+// @version         1.0
+// @description     REST API for an event ticket booking and management system.
+// @description     Supports attendees, organizers, POS operators, scanners, and administrators.
+//
+// @contact.name   Brothers IT PLC
+// @contact.email  support@brothersit.com
+//
+// @host      localhost:8080
+// @BasePath  /api
+//
+// @securityDefinitions.apikey BearerAuth
+// @in header
+// @name Authorization
+// @description Enter your JWT token with the Bearer prefix. Example: Bearer eyJhbGciOi...
 func main() {
 	// 1. Load configuration
 	cfg, err := config.Load()
@@ -281,6 +301,9 @@ func main() {
 			"service": "ticket-booking-api",
 		})
 	})
+
+	// Swagger documentation endpoint
+	router.GET("/swagger/*any", ginSwagger.WrapHandler(swaggerFiles.Handler))
 
 	// 11. Register routes (only if not in demo mode)
 	if !cfg.DemoMode {

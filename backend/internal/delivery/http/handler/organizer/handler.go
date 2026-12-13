@@ -38,7 +38,21 @@ func NewHandler(
 	}
 }
 
-// Register handles POST /organizers/register
+// Register godoc
+// @Summary      Register as an organizer
+// @Description  Allows an authenticated user to register as an event organizer
+// @Tags         Organizers
+// @Accept       json
+// @Produce      json
+// @Security     BearerAuth
+// @Param        request body organizerdto.RegisterOrganizerRequest true "Organizer registration details"
+// @Success      201 {object} response.SuccessResponse{data=organizerdto.OrganizerResponse} "Organizer registered successfully"
+// @Failure      400 {object} response.ErrorResponse "Invalid request data"
+// @Failure      401 {object} response.ErrorResponse "Authentication required"
+// @Failure      404 {object} response.ErrorResponse "User not found"
+// @Failure      409 {object} response.ErrorResponse "Organizer account already exists"
+// @Failure      500 {object} response.ErrorResponse "Internal server error"
+// @Router       /organizers/register [post]
 func (h *Handler) Register(c *gin.Context) {
 	userID, ok := middleware.GetUserID(c)
 	if !ok {
@@ -91,7 +105,17 @@ func (h *Handler) Register(c *gin.Context) {
 	response.Created(c, "Operation successful", res)
 }
 
-// GetMyOrganizer handles GET /organizers/me
+// GetMyOrganizer godoc
+// @Summary      Get my organizer account
+// @Description  Returns the authenticated user's organizer account information
+// @Tags         Organizers
+// @Produce      json
+// @Security     BearerAuth
+// @Success      200 {object} response.SuccessResponse{data=organizerdto.OrganizerResponse} "Operation successful"
+// @Failure      401 {object} response.ErrorResponse "Authentication required"
+// @Failure      404 {object} response.ErrorResponse "Organizer account not found"
+// @Failure      500 {object} response.ErrorResponse "Internal server error"
+// @Router       /organizers/me [get]
 func (h *Handler) GetMyOrganizer(c *gin.Context) {
 	userID, ok := middleware.GetUserID(c)
 	if !ok {
@@ -125,7 +149,20 @@ func (h *Handler) GetMyOrganizer(c *gin.Context) {
 	response.OK(c, "Operation successful", res)
 }
 
-// GetOrganizer handles GET /organizers/:id (admin only)
+// GetOrganizer godoc
+// @Summary      Get organizer by ID (Admin only)
+// @Description  Returns organizer details by ID. Requires admin role.
+// @Tags         Organizers
+// @Produce      json
+// @Security     BearerAuth
+// @Param        id path string true "Organizer ID"
+// @Success      200 {object} response.SuccessResponse{data=organizerdto.OrganizerResponse} "Operation successful"
+// @Failure      400 {object} response.ErrorResponse "Organizer ID required"
+// @Failure      401 {object} response.ErrorResponse "Authentication required"
+// @Failure      403 {object} response.ErrorResponse "Admin access required"
+// @Failure      404 {object} response.ErrorResponse "User or organizer not found"
+// @Failure      500 {object} response.ErrorResponse "Internal server error"
+// @Router       /organizers/{id} [get]
 func (h *Handler) GetOrganizer(c *gin.Context) {
 	userID, ok := middleware.GetUserID(c)
 	if !ok {
@@ -173,7 +210,20 @@ func (h *Handler) GetOrganizer(c *gin.Context) {
 	response.OK(c, "Operation successful", res)
 }
 
-// Update handles PUT /organizers/me
+// Update godoc
+// @Summary      Update my organizer account
+// @Description  Updates the authenticated user's organizer account information
+// @Tags         Organizers
+// @Accept       json
+// @Produce      json
+// @Security     BearerAuth
+// @Param        request body organizerdto.UpdateOrganizerRequest true "Updated organizer details"
+// @Success      200 {object} response.SuccessResponse{data=organizerdto.OrganizerResponse} "Operation successful"
+// @Failure      400 {object} response.ErrorResponse "Invalid request data"
+// @Failure      401 {object} response.ErrorResponse "Authentication required"
+// @Failure      404 {object} response.ErrorResponse "Organizer account not found"
+// @Failure      500 {object} response.ErrorResponse "Internal server error"
+// @Router       /organizers/me [put]
 func (h *Handler) Update(c *gin.Context) {
 	userID, ok := middleware.GetUserID(c)
 	if !ok {
@@ -222,7 +272,20 @@ func (h *Handler) Update(c *gin.Context) {
 	response.OK(c, "Operation successful", res)
 }
 
-// Approve handles POST /organizers/:id/approve (admin only)
+// Approve godoc
+// @Summary      Approve organizer (Admin only)
+// @Description  Approves a pending organizer account. Requires admin role.
+// @Tags         Organizers
+// @Produce      json
+// @Security     BearerAuth
+// @Param        id path string true "Organizer ID"
+// @Success      200 {object} response.SuccessResponse{data=organizerdto.OrganizerResponse} "Operation successful"
+// @Failure      400 {object} response.ErrorResponse "Organizer ID required or cannot approve in current status"
+// @Failure      401 {object} response.ErrorResponse "Authentication required"
+// @Failure      403 {object} response.ErrorResponse "Admin access required"
+// @Failure      404 {object} response.ErrorResponse "User or organizer not found"
+// @Failure      500 {object} response.ErrorResponse "Internal server error"
+// @Router       /organizers/{id}/approve [post]
 func (h *Handler) Approve(c *gin.Context) {
 	userID, ok := middleware.GetUserID(c)
 	if !ok {
@@ -274,7 +337,20 @@ func (h *Handler) Approve(c *gin.Context) {
 	response.OK(c, "Operation successful", res)
 }
 
-// Reject handles POST /organizers/:id/reject (admin only)
+// Reject godoc
+// @Summary      Reject organizer (Admin only)
+// @Description  Rejects a pending organizer account. Requires admin role.
+// @Tags         Organizers
+// @Produce      json
+// @Security     BearerAuth
+// @Param        id path string true "Organizer ID"
+// @Success      200 {object} response.SuccessResponse{data=organizerdto.OrganizerResponse} "Operation successful"
+// @Failure      400 {object} response.ErrorResponse "Organizer ID required or cannot reject in current status"
+// @Failure      401 {object} response.ErrorResponse "Authentication required"
+// @Failure      403 {object} response.ErrorResponse "Admin access required"
+// @Failure      404 {object} response.ErrorResponse "User or organizer not found"
+// @Failure      500 {object} response.ErrorResponse "Internal server error"
+// @Router       /organizers/{id}/reject [post]
 func (h *Handler) Reject(c *gin.Context) {
 	userID, ok := middleware.GetUserID(c)
 	if !ok {

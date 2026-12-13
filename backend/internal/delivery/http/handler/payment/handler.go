@@ -34,7 +34,18 @@ func NewHandler(
 	}
 }
 
-// Create handles POST /payments
+// Create godoc
+// @Summary      Create payment intent
+// @Description  Creates a payment record for a booking
+// @Tags         Payments
+// @Accept       json
+// @Produce      json
+// @Param        request body paymentdto.CreatePaymentRequest true "Payment details"
+// @Success      201 {object} response.SuccessResponse{data=paymentdto.PaymentResponse} "Payment created successfully"
+// @Failure      400 {object} response.ErrorResponse "Invalid request data or booking already paid"
+// @Failure      404 {object} response.ErrorResponse "Booking not found"
+// @Failure      500 {object} response.ErrorResponse "Internal server error"
+// @Router       /payments [post]
 func (h *Handler) Create(c *gin.Context) {
 	var req paymentdto.CreatePaymentRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
@@ -74,7 +85,17 @@ func (h *Handler) Create(c *gin.Context) {
 	response.Created(c, "Operation successful", res)
 }
 
-// Process handles POST /payments/:id/process
+// Process godoc
+// @Summary      Process payment
+// @Description  Processes/simulates a payment and completes the booking
+// @Tags         Payments
+// @Produce      json
+// @Param        id path string true "Payment ID"
+// @Success      200 {object} response.SuccessResponse{data=paymentdto.PaymentResponse} "Payment processed successfully"
+// @Failure      400 {object} response.ErrorResponse "Payment ID required or payment not pending"
+// @Failure      404 {object} response.ErrorResponse "Payment not found"
+// @Failure      500 {object} response.ErrorResponse "Internal server error"
+// @Router       /payments/{id}/process [post]
 func (h *Handler) Process(c *gin.Context) {
 	paymentID := c.Param("id")
 	if paymentID == "" {
@@ -105,7 +126,17 @@ func (h *Handler) Process(c *gin.Context) {
 	response.OK(c, "Operation successful", res)
 }
 
-// Get handles GET /payments/:id
+// Get godoc
+// @Summary      Get payment by ID
+// @Description  Returns payment details
+// @Tags         Payments
+// @Produce      json
+// @Param        id path string true "Payment ID"
+// @Success      200 {object} response.SuccessResponse{data=paymentdto.PaymentResponse} "Payment retrieved successfully"
+// @Failure      400 {object} response.ErrorResponse "Payment ID required"
+// @Failure      404 {object} response.ErrorResponse "Payment not found"
+// @Failure      500 {object} response.ErrorResponse "Internal server error"
+// @Router       /payments/{id} [get]
 func (h *Handler) Get(c *gin.Context) {
 	paymentID := c.Param("id")
 	if paymentID == "" {
@@ -133,7 +164,16 @@ func (h *Handler) Get(c *gin.Context) {
 	response.OK(c, "Operation successful", res)
 }
 
-// List handles GET /bookings/:bookingId/payments
+// List godoc
+// @Summary      List payments for booking
+// @Description  Returns all payments associated with a booking
+// @Tags         Payments
+// @Produce      json
+// @Param        bookingId path string true "Booking ID"
+// @Success      200 {object} response.SuccessResponse{data=[]paymentdto.PaymentResponse} "Payments retrieved successfully"
+// @Failure      400 {object} response.ErrorResponse "Booking ID required"
+// @Failure      500 {object} response.ErrorResponse "Internal server error"
+// @Router       /bookings/{bookingId}/payments [get]
 func (h *Handler) List(c *gin.Context) {
 	bookingID := c.Param("bookingId")
 	if bookingID == "" {
@@ -168,7 +208,17 @@ func (h *Handler) List(c *gin.Context) {
 	response.OK(c, "Operation successful", items)
 }
 
-// Refund handles POST /payments/:id/refund
+// Refund godoc
+// @Summary      Refund payment
+// @Description  Refunds a payment and cancels the booking
+// @Tags         Payments
+// @Produce      json
+// @Param        id path string true "Payment ID"
+// @Success      200 {object} response.SuccessResponse{data=paymentdto.PaymentResponse} "Payment refunded successfully"
+// @Failure      400 {object} response.ErrorResponse "Payment ID required or payment not succeeded"
+// @Failure      404 {object} response.ErrorResponse "Payment not found"
+// @Failure      500 {object} response.ErrorResponse "Internal server error"
+// @Router       /payments/{id}/refund [post]
 func (h *Handler) Refund(c *gin.Context) {
 	paymentID := c.Param("id")
 	if paymentID == "" {

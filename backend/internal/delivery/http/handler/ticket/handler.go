@@ -34,7 +34,21 @@ func NewHandler(
 	}
 }
 
-// Create handles POST /events/:eventId/tickets
+// Create godoc
+// @Summary      Create ticket type
+// @Description  Creates a new ticket type for an event. Must be event organizer.
+// @Tags         Ticket Types
+// @Accept       json
+// @Produce      json
+// @Security     BearerAuth
+// @Param        request body ticketdto.CreateTicketTypeRequest true "Ticket type details"
+// @Success      201 {object} response.SuccessResponse{data=ticketdto.TicketTypeResponse} "Ticket type created successfully"
+// @Failure      400 {object} response.ErrorResponse "Invalid request data"
+// @Failure      401 {object} response.ErrorResponse "Authentication required"
+// @Failure      403 {object} response.ErrorResponse "Only event organizer can create ticket types"
+// @Failure      404 {object} response.ErrorResponse "Event or organizer not found"
+// @Failure      500 {object} response.ErrorResponse "Internal server error"
+// @Router       /tickets [post]
 func (h *Handler) Create(c *gin.Context) {
 	userID, ok := middleware.GetUserID(c)
 	if !ok {
@@ -103,7 +117,19 @@ func (h *Handler) Create(c *gin.Context) {
 	response.Created(c, "Operation successful", res)
 }
 
-// Get handles GET /tickets/:id
+// Get godoc
+// @Summary      Get ticket type by ID
+// @Description  Returns detailed information about a specific ticket type
+// @Tags         Ticket Types
+// @Produce      json
+// @Security     BearerAuth
+// @Param        id path string true "Ticket Type ID"
+// @Success      200 {object} response.SuccessResponse{data=ticketdto.TicketTypeResponse} "Ticket type retrieved successfully"
+// @Failure      400 {object} response.ErrorResponse "Ticket type ID required"
+// @Failure      401 {object} response.ErrorResponse "Authentication required"
+// @Failure      404 {object} response.ErrorResponse "Ticket type not found"
+// @Failure      500 {object} response.ErrorResponse "Internal server error"
+// @Router       /tickets/{id} [get]
 func (h *Handler) Get(c *gin.Context) {
 	userID, ok := middleware.GetUserID(c)
 	if !ok {
@@ -155,7 +181,18 @@ func (h *Handler) Get(c *gin.Context) {
 	response.OK(c, "Operation successful", res)
 }
 
-// List handles GET /events/:eventId/tickets
+// List godoc
+// @Summary      List ticket types
+// @Description  Returns all ticket types for a specific event
+// @Tags         Ticket Types
+// @Produce      json
+// @Security     BearerAuth
+// @Param        event_id query string true "Event ID"
+// @Success      200 {object} response.SuccessResponse{data=[]ticketdto.TicketTypeResponse} "Ticket types retrieved successfully"
+// @Failure      400 {object} response.ErrorResponse "Event ID is required"
+// @Failure      401 {object} response.ErrorResponse "Authentication required"
+// @Failure      500 {object} response.ErrorResponse "Internal server error"
+// @Router       /tickets [get]
 func (h *Handler) List(c *gin.Context) {
 	userID, ok := middleware.GetUserID(c)
 	if !ok {
@@ -210,7 +247,22 @@ func (h *Handler) List(c *gin.Context) {
 	response.OK(c, "Operation successful", items)
 }
 
-// Update handles PUT /tickets/:id
+// Update godoc
+// @Summary      Update ticket type
+// @Description  Updates ticket type details. Must be event organizer.
+// @Tags         Ticket Types
+// @Accept       json
+// @Produce      json
+// @Security     BearerAuth
+// @Param        id path string true "Ticket Type ID"
+// @Param        request body ticketdto.UpdateTicketTypeRequest true "Updated ticket type details"
+// @Success      200 {object} response.SuccessResponse{data=ticketdto.TicketTypeResponse} "Ticket type updated successfully"
+// @Failure      400 {object} response.ErrorResponse "Invalid request data or ticket type ID required"
+// @Failure      401 {object} response.ErrorResponse "Authentication required"
+// @Failure      403 {object} response.ErrorResponse "Only event organizer can update"
+// @Failure      404 {object} response.ErrorResponse "Ticket type, event, or organizer not found"
+// @Failure      500 {object} response.ErrorResponse "Internal server error"
+// @Router       /tickets/{id} [put]
 func (h *Handler) Update(c *gin.Context) {
 	userID, ok := middleware.GetUserID(c)
 	if !ok {
@@ -280,7 +332,20 @@ func (h *Handler) Update(c *gin.Context) {
 	response.OK(c, "Operation successful", res)
 }
 
-// Delete handles DELETE /tickets/:id
+// Delete godoc
+// @Summary      Delete ticket type
+// @Description  Deletes a ticket type. Must be event organizer. Cannot delete if bookings exist.
+// @Tags         Ticket Types
+// @Produce      json
+// @Security     BearerAuth
+// @Param        id path string true "Ticket Type ID"
+// @Success      204 "Ticket type deleted successfully"
+// @Failure      400 {object} response.ErrorResponse "Ticket type ID required or cannot delete with existing bookings"
+// @Failure      401 {object} response.ErrorResponse "Authentication required"
+// @Failure      403 {object} response.ErrorResponse "Only event organizer can delete"
+// @Failure      404 {object} response.ErrorResponse "Ticket type, event, or organizer not found"
+// @Failure      500 {object} response.ErrorResponse "Internal server error"
+// @Router       /tickets/{id} [delete]
 func (h *Handler) Delete(c *gin.Context) {
 	userID, ok := middleware.GetUserID(c)
 	if !ok {

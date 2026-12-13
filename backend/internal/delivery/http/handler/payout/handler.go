@@ -41,7 +41,21 @@ func NewHandler(
 	}
 }
 
-// RequestPayout handles POST /payouts
+// RequestPayout godoc
+// @Summary      Request payout
+// @Description  Creates a payout request to withdraw available balance
+// @Tags         Payouts
+// @Accept       json
+// @Produce      json
+// @Security     BearerAuth
+// @Param        request body payoutdto.RequestPayoutRequest true "Payout request details"
+// @Success      201 {object} response.SuccessResponse{data=payoutdto.PayoutResponse} "Payout requested successfully"
+// @Failure      400 {object} response.ErrorResponse "Invalid request data or insufficient balance"
+// @Failure      401 {object} response.ErrorResponse "Authentication required"
+// @Failure      403 {object} response.ErrorResponse "Organizer access required"
+// @Failure      404 {object} response.ErrorResponse "Organizer not found"
+// @Failure      500 {object} response.ErrorResponse "Internal server error"
+// @Router       /payouts [post]
 func (h *Handler) RequestPayout(c *gin.Context) {
 	userID, ok := middleware.GetUserID(c)
 	if !ok {
@@ -98,7 +112,20 @@ func (h *Handler) RequestPayout(c *gin.Context) {
 	response.Created(c, "Operation successful", res)
 }
 
-// GetPayout handles GET /payouts/:id
+// GetPayout godoc
+// @Summary      Get payout details
+// @Description  Returns payout information by ID
+// @Tags         Payouts
+// @Produce      json
+// @Security     BearerAuth
+// @Param        id path string true "Payout ID"
+// @Success      200 {object} response.SuccessResponse{data=payoutdto.PayoutResponse} "Payout retrieved successfully"
+// @Failure      400 {object} response.ErrorResponse "Payout ID required"
+// @Failure      401 {object} response.ErrorResponse "Authentication required"
+// @Failure      403 {object} response.ErrorResponse "Organizer or admin access required"
+// @Failure      404 {object} response.ErrorResponse "Payout or organizer not found"
+// @Failure      500 {object} response.ErrorResponse "Internal server error"
+// @Router       /payouts/{id} [get]
 func (h *Handler) GetPayout(c *gin.Context) {
 	userID, ok := middleware.GetUserID(c)
 	if !ok {
@@ -149,7 +176,18 @@ func (h *Handler) GetPayout(c *gin.Context) {
 	response.OK(c, "Operation successful", res)
 }
 
-// ListPayouts handles GET /payouts
+// ListPayouts godoc
+// @Summary      List payouts
+// @Description  Returns all payouts for the authenticated organizer
+// @Tags         Payouts
+// @Produce      json
+// @Security     BearerAuth
+// @Success      200 {object} response.SuccessResponse{data=[]payoutdto.PayoutResponse} "Payouts retrieved successfully"
+// @Failure      401 {object} response.ErrorResponse "Authentication required"
+// @Failure      403 {object} response.ErrorResponse "Organizer access required"
+// @Failure      404 {object} response.ErrorResponse "Organizer not found"
+// @Failure      500 {object} response.ErrorResponse "Internal server error"
+// @Router       /payouts [get]
 func (h *Handler) ListPayouts(c *gin.Context) {
 	userID, ok := middleware.GetUserID(c)
 	if !ok {
@@ -189,7 +227,20 @@ func (h *Handler) ListPayouts(c *gin.Context) {
 	response.OK(c, "Operation successful", items)
 }
 
-// ApprovePayout handles POST /payouts/:id/approve (admin only)
+// ApprovePayout godoc
+// @Summary      Approve payout (Admin only)
+// @Description  Approves a pending payout request
+// @Tags         Payouts
+// @Produce      json
+// @Security     BearerAuth
+// @Param        id path string true "Payout ID"
+// @Success      200 {object} response.SuccessResponse{data=payoutdto.PayoutResponse} "Payout approved successfully"
+// @Failure      400 {object} response.ErrorResponse "Payout ID required or payout not pending"
+// @Failure      401 {object} response.ErrorResponse "Authentication required"
+// @Failure      403 {object} response.ErrorResponse "Admin access required"
+// @Failure      404 {object} response.ErrorResponse "Payout not found"
+// @Failure      500 {object} response.ErrorResponse "Internal server error"
+// @Router       /payouts/{id}/approve [post]
 func (h *Handler) ApprovePayout(c *gin.Context) {
 	userID, ok := middleware.GetUserID(c)
 	if !ok {
@@ -236,7 +287,20 @@ func (h *Handler) ApprovePayout(c *gin.Context) {
 	response.OK(c, "Operation successful", res)
 }
 
-// RejectPayout handles POST /payouts/:id/reject (admin only)
+// RejectPayout godoc
+// @Summary      Reject payout (Admin only)
+// @Description  Rejects a pending payout request
+// @Tags         Payouts
+// @Produce      json
+// @Security     BearerAuth
+// @Param        id path string true "Payout ID"
+// @Success      200 {object} response.SuccessResponse{data=payoutdto.PayoutResponse} "Payout rejected successfully"
+// @Failure      400 {object} response.ErrorResponse "Payout ID required or payout not pending"
+// @Failure      401 {object} response.ErrorResponse "Authentication required"
+// @Failure      403 {object} response.ErrorResponse "Admin access required"
+// @Failure      404 {object} response.ErrorResponse "Payout not found"
+// @Failure      500 {object} response.ErrorResponse "Internal server error"
+// @Router       /payouts/{id}/reject [post]
 func (h *Handler) RejectPayout(c *gin.Context) {
 	userID, ok := middleware.GetUserID(c)
 	if !ok {
@@ -299,7 +363,20 @@ func (h *Handler) RejectPayout(c *gin.Context) {
 	response.OK(c, "Operation successful", res)
 }
 
-// MarkPaid handles POST /payouts/:id/mark-paid (admin only)
+// MarkPaid godoc
+// @Summary      Mark payout as paid (Admin only)
+// @Description  Marks an approved payout as paid after bank transfer
+// @Tags         Payouts
+// @Produce      json
+// @Security     BearerAuth
+// @Param        id path string true "Payout ID"
+// @Success      200 {object} response.SuccessResponse{data=payoutdto.PayoutResponse} "Payout marked as paid"
+// @Failure      400 {object} response.ErrorResponse "Payout ID required or payout not approved"
+// @Failure      401 {object} response.ErrorResponse "Authentication required"
+// @Failure      403 {object} response.ErrorResponse "Admin access required"
+// @Failure      404 {object} response.ErrorResponse "Payout not found"
+// @Failure      500 {object} response.ErrorResponse "Internal server error"
+// @Router       /payouts/{id}/paid [post]
 func (h *Handler) MarkPaid(c *gin.Context) {
 	userID, ok := middleware.GetUserID(c)
 	if !ok {
@@ -362,7 +439,20 @@ func (h *Handler) MarkPaid(c *gin.Context) {
 	response.OK(c, "Operation successful", res)
 }
 
-// MarkFailed handles POST /payouts/:id/mark-failed (admin only)
+// MarkFailed godoc
+// @Summary      Mark payout as failed (Admin only)
+// @Description  Marks an approved payout as failed and returns balance
+// @Tags         Payouts
+// @Produce      json
+// @Security     BearerAuth
+// @Param        id path string true "Payout ID"
+// @Success      200 {object} response.SuccessResponse{data=payoutdto.PayoutResponse} "Payout marked as failed"
+// @Failure      400 {object} response.ErrorResponse "Payout ID required or payout not approved"
+// @Failure      401 {object} response.ErrorResponse "Authentication required"
+// @Failure      403 {object} response.ErrorResponse "Admin access required"
+// @Failure      404 {object} response.ErrorResponse "Payout not found"
+// @Failure      500 {object} response.ErrorResponse "Internal server error"
+// @Router       /payouts/{id}/failed [post]
 func (h *Handler) MarkFailed(c *gin.Context) {
 	userID, ok := middleware.GetUserID(c)
 	if !ok {

@@ -32,7 +32,20 @@ func NewHandler(
 	}
 }
 
-// Create handles POST /bookings
+// Create godoc
+// @Summary      Create a booking
+// @Description  Creates a new booking and reserves tickets. Supports authenticated and guest booking.
+// @Tags         Bookings
+// @Accept       json
+// @Produce      json
+// @Security     BearerAuth
+// @Param        request body bookingdto.CreateBookingRequest true "Booking details"
+// @Success      201 {object} response.SuccessResponse{data=bookingdto.BookingResponse} "Booking created successfully"
+// @Failure      400 {object} response.ErrorResponse "Invalid request data, event not available, ticket not available, or insufficient tickets"
+// @Failure      401 {object} response.ErrorResponse "Authentication required"
+// @Failure      404 {object} response.ErrorResponse "Event or ticket type not found"
+// @Failure      500 {object} response.ErrorResponse "Internal server error"
+// @Router       /bookings [post]
 func (h *Handler) Create(c *gin.Context) {
 	userID, ok := middleware.GetUserID(c)
 	if !ok {
@@ -98,7 +111,20 @@ func (h *Handler) Create(c *gin.Context) {
 	response.Created(c, "Booking created successfully", res)
 }
 
-// Get handles GET /bookings/:id
+// Get godoc
+// @Summary      Get booking by ID
+// @Description  Returns detailed booking information with items
+// @Tags         Bookings
+// @Produce      json
+// @Security     BearerAuth
+// @Param        id path string true "Booking ID"
+// @Success      200 {object} response.SuccessResponse{data=bookingdto.BookingResponse} "Booking retrieved successfully"
+// @Failure      400 {object} response.ErrorResponse "Booking ID required"
+// @Failure      401 {object} response.ErrorResponse "Authentication required"
+// @Failure      403 {object} response.ErrorResponse "Access denied"
+// @Failure      404 {object} response.ErrorResponse "Booking not found"
+// @Failure      500 {object} response.ErrorResponse "Internal server error"
+// @Router       /bookings/{id} [get]
 func (h *Handler) Get(c *gin.Context) {
 	userID, ok := middleware.GetUserID(c)
 	if !ok {
@@ -130,7 +156,16 @@ func (h *Handler) Get(c *gin.Context) {
 	response.OK(c, "Booking retrieved successfully", res)
 }
 
-// List handles GET /bookings
+// List godoc
+// @Summary      List my bookings
+// @Description  Returns all bookings for the authenticated user
+// @Tags         Bookings
+// @Produce      json
+// @Security     BearerAuth
+// @Success      200 {object} response.SuccessResponse{data=[]bookingdto.BookingResponse} "Bookings retrieved successfully"
+// @Failure      401 {object} response.ErrorResponse "Authentication required"
+// @Failure      500 {object} response.ErrorResponse "Internal server error"
+// @Router       /bookings [get]
 func (h *Handler) List(c *gin.Context) {
 	userID, ok := middleware.GetUserID(c)
 	if !ok {
@@ -152,7 +187,20 @@ func (h *Handler) List(c *gin.Context) {
 	response.OK(c, "Bookings retrieved successfully", items)
 }
 
-// Cancel handles POST /bookings/:id/cancel
+// Cancel godoc
+// @Summary      Cancel booking
+// @Description  Cancels a pending booking and releases reserved tickets
+// @Tags         Bookings
+// @Produce      json
+// @Security     BearerAuth
+// @Param        id path string true "Booking ID"
+// @Success      200 {object} response.SuccessResponse{data=bookingdto.BookingResponse} "Booking cancelled successfully"
+// @Failure      400 {object} response.ErrorResponse "Booking ID required or cannot cancel confirmed booking"
+// @Failure      401 {object} response.ErrorResponse "Authentication required"
+// @Failure      403 {object} response.ErrorResponse "Access denied"
+// @Failure      404 {object} response.ErrorResponse "Booking not found"
+// @Failure      500 {object} response.ErrorResponse "Internal server error"
+// @Router       /bookings/{id}/cancel [post]
 func (h *Handler) Cancel(c *gin.Context) {
 	userID, ok := middleware.GetUserID(c)
 	if !ok {

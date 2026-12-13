@@ -35,7 +35,22 @@ func NewHandler(
 	}
 }
 
-// AssignStaff handles POST /pos/staff
+// AssignStaff godoc
+// @Summary      Assign POS staff
+// @Description  Assigns a staff member to an organizer's POS system
+// @Tags         POS
+// @Accept       json
+// @Produce      json
+// @Security     BearerAuth
+// @Param        request body posdto.AssignStaffRequest true "Staff assignment details"
+// @Success      201 {object} response.SuccessResponse{data=posdto.StaffResponse} "Staff assigned successfully"
+// @Failure      400 {object} response.ErrorResponse "Invalid request data"
+// @Failure      401 {object} response.ErrorResponse "Authentication required"
+// @Failure      403 {object} response.ErrorResponse "Only organizer can assign staff"
+// @Failure      404 {object} response.ErrorResponse "User or organizer not found"
+// @Failure      409 {object} response.ErrorResponse "Staff already assigned"
+// @Failure      500 {object} response.ErrorResponse "Internal server error"
+// @Router       /pos/staff [post]
 func (h *Handler) AssignStaff(c *gin.Context) {
 	userID, ok := middleware.GetUserID(c)
 	if !ok {
@@ -84,7 +99,18 @@ func (h *Handler) AssignStaff(c *gin.Context) {
 	response.Created(c, "Staff assigned successfully", gin.H{})
 }
 
-// ListStaff handles GET /pos/staff
+// ListStaff godoc
+// @Summary      List POS staff
+// @Description  Returns all staff members assigned to the organizer
+// @Tags         POS
+// @Produce      json
+// @Security     BearerAuth
+// @Success      200 {object} response.SuccessResponse{data=[]posdto.StaffResponse} "Staff list retrieved successfully"
+// @Failure      401 {object} response.ErrorResponse "Authentication required"
+// @Failure      403 {object} response.ErrorResponse "Organizer access required"
+// @Failure      404 {object} response.ErrorResponse "Organizer not found"
+// @Failure      500 {object} response.ErrorResponse "Internal server error"
+// @Router       /pos/staff [get]
 func (h *Handler) ListStaff(c *gin.Context) {
 	userID, ok := middleware.GetUserID(c)
 	if !ok {
@@ -121,7 +147,22 @@ func (h *Handler) ListStaff(c *gin.Context) {
 	response.OK(c, "Operation successful", items)
 }
 
-// UpdateStaffRole handles PUT /pos/staff/:id/role
+// UpdateStaffRole godoc
+// @Summary      Update staff role
+// @Description  Updates a staff member's role (cashier or scanner)
+// @Tags         POS
+// @Accept       json
+// @Produce      json
+// @Security     BearerAuth
+// @Param        id path string true "Staff ID"
+// @Param        request body posdto.UpdateStaffRoleRequest true "New role"
+// @Success      200 {object} response.SuccessResponse{data=posdto.StaffResponse} "Staff role updated successfully"
+// @Failure      400 {object} response.ErrorResponse "Invalid request data or staff ID required"
+// @Failure      401 {object} response.ErrorResponse "Authentication required"
+// @Failure      403 {object} response.ErrorResponse "Only organizer can update staff"
+// @Failure      404 {object} response.ErrorResponse "Staff or organizer not found"
+// @Failure      500 {object} response.ErrorResponse "Internal server error"
+// @Router       /pos/staff/{id}/role [put]
 func (h *Handler) UpdateStaffRole(c *gin.Context) {
 	userID, ok := middleware.GetUserID(c)
 	if !ok {
@@ -172,7 +213,20 @@ func (h *Handler) UpdateStaffRole(c *gin.Context) {
 	response.OK(c, "Staff role updated successfully", gin.H{})
 }
 
-// RemoveStaff handles DELETE /pos/staff/:id
+// RemoveStaff godoc
+// @Summary      Remove POS staff
+// @Description  Removes a staff member from the organizer's POS system
+// @Tags         POS
+// @Produce      json
+// @Security     BearerAuth
+// @Param        id path string true "Staff ID"
+// @Success      204 "Staff removed successfully"
+// @Failure      400 {object} response.ErrorResponse "Staff ID required"
+// @Failure      401 {object} response.ErrorResponse "Authentication required"
+// @Failure      403 {object} response.ErrorResponse "Only organizer can remove staff"
+// @Failure      404 {object} response.ErrorResponse "Staff or organizer not found"
+// @Failure      500 {object} response.ErrorResponse "Internal server error"
+// @Router       /pos/staff/{id} [delete]
 func (h *Handler) RemoveStaff(c *gin.Context) {
 	userID, ok := middleware.GetUserID(c)
 	if !ok {
@@ -216,7 +270,21 @@ func (h *Handler) RemoveStaff(c *gin.Context) {
 	response.NoContent(c)
 }
 
-// SellTickets handles POST /pos/sales
+// SellTickets godoc
+// @Summary      Sell tickets at POS (Cash)
+// @Description  Creates booking, processes cash payment, and issues tickets instantly
+// @Tags         POS
+// @Accept       json
+// @Produce      json
+// @Security     BearerAuth
+// @Param        request body posdto.SellTicketsRequest true "Ticket sale details"
+// @Success      201 {object} response.SuccessResponse{data=posdto.SaleResponse} "Tickets sold successfully"
+// @Failure      400 {object} response.ErrorResponse "Invalid request data or insufficient tickets"
+// @Failure      401 {object} response.ErrorResponse "Authentication required"
+// @Failure      403 {object} response.ErrorResponse "Only POS staff can sell tickets"
+// @Failure      404 {object} response.ErrorResponse "Event, ticket type, or staff not found"
+// @Failure      500 {object} response.ErrorResponse "Internal server error"
+// @Router       /pos/sales [post]
 func (h *Handler) SellTickets(c *gin.Context) {
 	userID, ok := middleware.GetUserID(c)
 	if !ok {

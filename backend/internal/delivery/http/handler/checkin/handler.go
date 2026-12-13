@@ -28,7 +28,21 @@ func NewHandler(
 	}
 }
 
-// ScanTicket handles POST /check-ins/scan
+// ScanTicket godoc
+// @Summary      Scan and check-in ticket
+// @Description  Scans a ticket code and marks it as used
+// @Tags         Check-in
+// @Accept       json
+// @Produce      json
+// @Security     BearerAuth
+// @Param        request body checkindto.ScanTicketRequest true "Ticket scan details"
+// @Success      200 {object} response.SuccessResponse{data=checkindto.CheckInResponse} "Ticket checked in successfully"
+// @Failure      400 {object} response.ErrorResponse "Invalid request data or ticket already used"
+// @Failure      401 {object} response.ErrorResponse "Authentication required"
+// @Failure      403 {object} response.ErrorResponse "Only scanner staff can check-in tickets"
+// @Failure      404 {object} response.ErrorResponse "Ticket or staff not found"
+// @Failure      500 {object} response.ErrorResponse "Internal server error"
+// @Router       /checkins/scan [post]
 func (h *Handler) ScanTicket(c *gin.Context) {
 	userID, ok := middleware.GetUserID(c)
 	if !ok {
@@ -89,7 +103,19 @@ func (h *Handler) ScanTicket(c *gin.Context) {
 	response.Created(c, "Ticket checked in successfully", res)
 }
 
-// GetCheckIn handles GET /check-ins/:ticketId
+// GetCheckIn godoc
+// @Summary      Get check-in details
+// @Description  Returns check-in information for a specific ticket
+// @Tags         Check-in
+// @Produce      json
+// @Security     BearerAuth
+// @Param        ticketId path string true "Ticket ID"
+// @Success      200 {object} response.SuccessResponse{data=checkindto.CheckInResponse} "Check-in retrieved successfully"
+// @Failure      400 {object} response.ErrorResponse "Ticket ID required"
+// @Failure      401 {object} response.ErrorResponse "Authentication required"
+// @Failure      404 {object} response.ErrorResponse "Check-in not found"
+// @Failure      500 {object} response.ErrorResponse "Internal server error"
+// @Router       /checkins/{ticketId} [get]
 func (h *Handler) GetCheckIn(c *gin.Context) {
 	userID, ok := middleware.GetUserID(c)
 	if !ok {
@@ -128,7 +154,18 @@ func (h *Handler) GetCheckIn(c *gin.Context) {
 	response.OK(c, "Check-in retrieved successfully", res)
 }
 
-// ListCheckIns handles GET /check-ins
+// ListCheckIns godoc
+// @Summary      List check-ins for event
+// @Description  Returns all check-ins for a specific event
+// @Tags         Check-in
+// @Produce      json
+// @Security     BearerAuth
+// @Param        event_id query string true "Event ID"
+// @Success      200 {object} response.SuccessResponse{data=[]checkindto.CheckInResponse} "Check-ins retrieved successfully"
+// @Failure      400 {object} response.ErrorResponse "Event ID required"
+// @Failure      401 {object} response.ErrorResponse "Authentication required"
+// @Failure      500 {object} response.ErrorResponse "Internal server error"
+// @Router       /checkins [get]
 func (h *Handler) ListCheckIns(c *gin.Context) {
 	userID, ok := middleware.GetUserID(c)
 	if !ok {

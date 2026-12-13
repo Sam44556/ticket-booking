@@ -41,7 +41,21 @@ func NewHandler(
 	}
 }
 
-// Create handles POST /events
+// Create godoc
+// @Summary      Create a new event
+// @Description  Creates a new event. Requires approved organizer account.
+// @Tags         Events
+// @Accept       json
+// @Produce      json
+// @Security     BearerAuth
+// @Param        request body eventdto.CreateEventRequest true "Event details"
+// @Success      201 {object} response.SuccessResponse{data=eventdto.EventResponse} "Event created successfully"
+// @Failure      400 {object} response.ErrorResponse "Invalid request data"
+// @Failure      401 {object} response.ErrorResponse "Authentication required"
+// @Failure      403 {object} response.ErrorResponse "Organizer approval required"
+// @Failure      404 {object} response.ErrorResponse "Organizer not found"
+// @Failure      500 {object} response.ErrorResponse "Internal server error"
+// @Router       /events [post]
 func (h *Handler) Create(c *gin.Context) {
 	userID, ok := middleware.GetUserID(c)
 	if !ok {
@@ -100,7 +114,20 @@ func (h *Handler) Create(c *gin.Context) {
 	response.Created(c, "Event created successfully", res)
 }
 
-// Get handles GET /events/:id
+// Get godoc
+// @Summary      Get event by ID
+// @Description  Returns detailed information about a specific event
+// @Tags         Events
+// @Produce      json
+// @Security     BearerAuth
+// @Param        id path string true "Event ID"
+// @Success      200 {object} response.SuccessResponse{data=eventdto.EventResponse} "Event retrieved successfully"
+// @Failure      400 {object} response.ErrorResponse "Event ID required"
+// @Failure      401 {object} response.ErrorResponse "Authentication required"
+// @Failure      403 {object} response.ErrorResponse "Access denied"
+// @Failure      404 {object} response.ErrorResponse "Event or organizer not found"
+// @Failure      500 {object} response.ErrorResponse "Internal server error"
+// @Router       /events/{id} [get]
 func (h *Handler) Get(c *gin.Context) {
 	userID, ok := middleware.GetUserID(c)
 	if !ok {
@@ -140,7 +167,18 @@ func (h *Handler) Get(c *gin.Context) {
 	response.OK(c, "Event retrieved successfully", res)
 }
 
-// List handles GET /events
+// List godoc
+// @Summary      List events
+// @Description  Returns all events for the authenticated organizer
+// @Tags         Events
+// @Produce      json
+// @Security     BearerAuth
+// @Success      200 {object} response.SuccessResponse{data=[]eventdto.EventResponse} "Events retrieved successfully"
+// @Failure      401 {object} response.ErrorResponse "Authentication required"
+// @Failure      403 {object} response.ErrorResponse "Organizer approval required"
+// @Failure      404 {object} response.ErrorResponse "Organizer not found"
+// @Failure      500 {object} response.ErrorResponse "Internal server error"
+// @Router       /events [get]
 func (h *Handler) List(c *gin.Context) {
 	userID, ok := middleware.GetUserID(c)
 	if !ok {
@@ -170,7 +208,22 @@ func (h *Handler) List(c *gin.Context) {
 	response.OK(c, "Events retrieved successfully", items)
 }
 
-// Update handles PUT /events/:id
+// Update godoc
+// @Summary      Update event
+// @Description  Updates event details. Must be event organizer.
+// @Tags         Events
+// @Accept       json
+// @Produce      json
+// @Security     BearerAuth
+// @Param        id path string true "Event ID"
+// @Param        request body eventdto.UpdateEventRequest true "Updated event details"
+// @Success      200 {object} response.SuccessResponse{data=eventdto.EventResponse} "Event updated successfully"
+// @Failure      400 {object} response.ErrorResponse "Invalid request data or event ID required"
+// @Failure      401 {object} response.ErrorResponse "Authentication required"
+// @Failure      403 {object} response.ErrorResponse "Access denied or organizer approval required"
+// @Failure      404 {object} response.ErrorResponse "Event or organizer not found"
+// @Failure      500 {object} response.ErrorResponse "Internal server error"
+// @Router       /events/{id} [put]
 func (h *Handler) Update(c *gin.Context) {
 	userID, ok := middleware.GetUserID(c)
 	if !ok {
@@ -229,7 +282,20 @@ func (h *Handler) Update(c *gin.Context) {
 	response.OK(c, "Event updated successfully", res)
 }
 
-// Publish handles POST /events/:id/publish
+// Publish godoc
+// @Summary      Publish event
+// @Description  Changes event status from draft to published. Must be event organizer.
+// @Tags         Events
+// @Produce      json
+// @Security     BearerAuth
+// @Param        id path string true "Event ID"
+// @Success      200 {object} response.SuccessResponse{data=eventdto.EventResponse} "Event published successfully"
+// @Failure      400 {object} response.ErrorResponse "Event ID required or cannot publish in current status"
+// @Failure      401 {object} response.ErrorResponse "Authentication required"
+// @Failure      403 {object} response.ErrorResponse "Access denied or organizer approval required"
+// @Failure      404 {object} response.ErrorResponse "Event or organizer not found"
+// @Failure      500 {object} response.ErrorResponse "Internal server error"
+// @Router       /events/{id}/publish [post]
 func (h *Handler) Publish(c *gin.Context) {
 	userID, ok := middleware.GetUserID(c)
 	if !ok {
@@ -273,7 +339,20 @@ func (h *Handler) Publish(c *gin.Context) {
 	response.OK(c, "Event published successfully", res)
 }
 
-// Cancel handles POST /events/:id/cancel
+// Cancel godoc
+// @Summary      Cancel event
+// @Description  Cancels a published event. Must be event organizer.
+// @Tags         Events
+// @Produce      json
+// @Security     BearerAuth
+// @Param        id path string true "Event ID"
+// @Success      200 {object} response.SuccessResponse{data=eventdto.EventResponse} "Event cancelled successfully"
+// @Failure      400 {object} response.ErrorResponse "Event ID required or cannot cancel in current status"
+// @Failure      401 {object} response.ErrorResponse "Authentication required"
+// @Failure      403 {object} response.ErrorResponse "Access denied or organizer approval required"
+// @Failure      404 {object} response.ErrorResponse "Event or organizer not found"
+// @Failure      500 {object} response.ErrorResponse "Internal server error"
+// @Router       /events/{id}/cancel [post]
 func (h *Handler) Cancel(c *gin.Context) {
 	userID, ok := middleware.GetUserID(c)
 	if !ok {
@@ -317,7 +396,20 @@ func (h *Handler) Cancel(c *gin.Context) {
 	response.OK(c, "Event cancelled successfully", res)
 }
 
-// Delete handles DELETE /events/:id
+// Delete godoc
+// @Summary      Delete event
+// @Description  Deletes a draft event. Must be event organizer. Cannot delete published events.
+// @Tags         Events
+// @Produce      json
+// @Security     BearerAuth
+// @Param        id path string true "Event ID"
+// @Success      204 "Event deleted successfully"
+// @Failure      400 {object} response.ErrorResponse "Event ID required or cannot delete published event"
+// @Failure      401 {object} response.ErrorResponse "Authentication required"
+// @Failure      403 {object} response.ErrorResponse "Access denied or organizer approval required"
+// @Failure      404 {object} response.ErrorResponse "Event or organizer not found"
+// @Failure      500 {object} response.ErrorResponse "Internal server error"
+// @Router       /events/{id} [delete]
 func (h *Handler) Delete(c *gin.Context) {
 	userID, ok := middleware.GetUserID(c)
 	if !ok {

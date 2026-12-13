@@ -29,7 +29,18 @@ func NewHandler(
 	}
 }
 
-// Register handles POST /auth/register
+// Register godoc
+// @Summary      Register a new user
+// @Description  Creates a new attendee account in the system
+// @Tags         Authentication
+// @Accept       json
+// @Produce      json
+// @Param        request body authdto.RegisterRequest true "Registration details"
+// @Success      201 {object} response.SuccessResponse{data=authdto.RegisterResponse} "User registered successfully"
+// @Failure      400 {object} response.ErrorResponse "Invalid request data or validation error"
+// @Failure      409 {object} response.ErrorResponse "Email already registered"
+// @Failure      500 {object} response.ErrorResponse "Internal server error"
+// @Router       /auth/register [post]
 func (h *Handler) Register(c *gin.Context) {
 	var req authdto.RegisterRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
@@ -66,7 +77,19 @@ func (h *Handler) Register(c *gin.Context) {
 	response.Created(c, "User registered successfully", res)
 }
 
-// Login handles POST /auth/login
+// Login godoc
+// @Summary      User login
+// @Description  Authenticates a user and returns a JWT access token
+// @Tags         Authentication
+// @Accept       json
+// @Produce      json
+// @Param        request body authdto.LoginRequest true "Login credentials"
+// @Success      200 {object} response.SuccessResponse{data=authdto.LoginResponse} "Login successful"
+// @Failure      400 {object} response.ErrorResponse "Invalid request data"
+// @Failure      401 {object} response.ErrorResponse "Invalid email or password"
+// @Failure      403 {object} response.ErrorResponse "Account is inactive"
+// @Failure      500 {object} response.ErrorResponse "Internal server error"
+// @Router       /auth/login [post]
 func (h *Handler) Login(c *gin.Context) {
 	var req authdto.LoginRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
@@ -108,7 +131,17 @@ func (h *Handler) Login(c *gin.Context) {
 	response.OK(c, "Login successful", res)
 }
 
-// GetProfile handles GET /auth/profile
+// GetProfile godoc
+// @Summary      Get current user profile
+// @Description  Returns the authenticated user's profile information
+// @Tags         Authentication
+// @Produce      json
+// @Security     BearerAuth
+// @Success      200 {object} response.SuccessResponse{data=authdto.UserResponse} "Profile retrieved successfully"
+// @Failure      401 {object} response.ErrorResponse "Authentication required or invalid token"
+// @Failure      404 {object} response.ErrorResponse "User not found"
+// @Failure      500 {object} response.ErrorResponse "Internal server error"
+// @Router       /auth/profile [get]
 func (h *Handler) GetProfile(c *gin.Context) {
 	userID, ok := middleware.GetUserID(c)
 	if !ok {
