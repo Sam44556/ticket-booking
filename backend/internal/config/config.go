@@ -8,11 +8,10 @@ import (
 )
 
 type Config struct {
-	AppPort        string
-	DatabaseURL    string
-	JWTSecret      string
-	JWTExpiration  string
-	DemoMode       bool
+	AppPort       string
+	DatabaseURL   string
+	JWTSecret     string
+	JWTExpiration string
 }
 
 // loadEnvFile loads environment variables from .env file
@@ -55,14 +54,11 @@ func Load() (*Config, error) {
 	// Load .env file first
 	loadEnvFile(".env")
 
-	demoMode := os.Getenv("DEMO_MODE") == "true"
-
 	cfg := &Config{
-		AppPort:        os.Getenv("APP_PORT"),
-		DatabaseURL:    os.Getenv("DATABASE_URL"),
-		JWTSecret:      os.Getenv("JWT_SECRET"),
-		JWTExpiration:  os.Getenv("JWT_EXPIRATION"),
-		DemoMode:       demoMode,
+		AppPort:       os.Getenv("APP_PORT"),
+		DatabaseURL:   os.Getenv("DATABASE_URL"),
+		JWTSecret:     os.Getenv("JWT_SECRET"),
+		JWTExpiration: os.Getenv("JWT_EXPIRATION"),
 	}
 
 	if cfg.AppPort == "" {
@@ -73,15 +69,12 @@ func Load() (*Config, error) {
 		cfg.JWTExpiration = "24h"
 	}
 
-	// In demo mode, database URL is optional
-	if !demoMode {
-		if cfg.DatabaseURL == "" {
-			return nil, fmt.Errorf("DATABASE_URL is required (or set DEMO_MODE=true)")
-		}
+	if cfg.DatabaseURL == "" {
+		return nil, fmt.Errorf("DATABASE_URL is required")
 	}
 
 	if cfg.JWTSecret == "" {
-		cfg.JWTSecret = "demo-secret-key-change-in-production"
+		return nil, fmt.Errorf("JWT_SECRET is required")
 	}
 
 	return cfg, nil

@@ -10,7 +10,6 @@ import (
 	"time"
 
 	"github.com/gin-gonic/gin"
-	"github.com/jackc/pgx/v5/pgxpool"
 
 	// Application layer
 	authapp "github.com/Sam44556/ticket-booking/backend/internal/application/auth"
@@ -85,191 +84,168 @@ func main() {
 		log.Fatalf("Failed to load configuration: %v", err)
 	}
 
-	// 2. Connect to PostgreSQL (or skip in demo mode)
+	// 2. Connect to PostgreSQL
 	ctx := context.Background()
-	var db *pgxpool.Pool
-	
-	if cfg.DemoMode {
-		log.Println("⚠️  Running in DEMO MODE - database connection skipped")
-		log.Println("📝 Note: All data operations will be mocked/in-memory")
-		// In demo mode, we'll use mock repositories or nil pool
-		db = nil
-	} else {
-		var err error
-		db, err = database.NewPool(ctx, cfg.DatabaseURL)
-		if err != nil {
-			log.Fatalf("Failed to connect to database: %v", err)
-		}
-		defer db.Close()
-		log.Println("✅ Connected to PostgreSQL database")
+	db, err := database.NewPool(ctx, cfg.DatabaseURL)
+	if err != nil {
+		log.Fatalf("Failed to connect to database: %v", err)
 	}
+	defer db.Close()
+	log.Println("✅ Connected to PostgreSQL database")
 
 	// 3. Create JWT service
 	jwtService := security.NewJWTService(cfg.JWTSecret, 24*time.Hour)
 
-	// In demo mode, skip repository and handler initialization
-	var authHandler *authhandler.Handler
-	var organizerHandler *organizerhandler.Handler
-	var eventHandler *eventhandler.Handler
-	var ticketHandler *tickethandler.Handler
-	var bookingHandler *bookinghandler.Handler
-	var paymentHandler *paymenthandler.Handler
-	var posHandler *poshandler.Handler
-	var checkinHandler *checkinhandler.Handler
-	var payoutHandler *payouthandler.Handler
+	// 4. Create repositories
+	userRepo := userpersistence.NewUserRepository(db)
+	organizerRepo := organizerpersistence.NewOrganizerRepository(db)
+	eventRepo := eventpersistence.NewEventRepository(db)
+	ticketRepo := ticketpersistence.NewTicketRepository(db)
+	bookingRepo := bookingpersistence.NewBookingRepository(db)
+	paymentRepo := paymentpersistence.NewPaymentRepository(db)
+	posRepo := pospersistence.NewStaffRepository(db)
+	checkinRepo := checkinpersistence.NewCheckInRepository(db)
+	payoutRepo := payoutpersistence.NewPayoutRepository(db)
 
-	if !cfg.DemoMode {
-		// 4. Create repositories
-		userRepo := userpersistence.NewUserRepository(db)
-		organizerRepo := organizerpersistence.NewOrganizerRepository(db)
-		eventRepo := eventpersistence.NewEventRepository(db)
-		ticketRepo := ticketpersistence.NewTicketRepository(db)
-		bookingRepo := bookingpersistence.NewBookingRepository(db)
-		paymentRepo := paymentpersistence.NewPaymentRepository(db)
-		posRepo := pospersistence.NewStaffRepository(db)
-		checkinRepo := checkinpersistence.NewCheckInRepository(db)
-		payoutRepo := payoutpersistence.NewPayoutRepository(db)
+	// 5. Create transaction managers
+	bookingTx := bookingpersistence.NewBookingTransaction(db)
+	paymentTx := paymentpersistence.NewPaymentTransactionManager(db)
+	checkinTx := checkinpersistence.NewCheckInTransaction(db)
+	payoutTx := payoutpersistence.NewPayoutTransactionManager(db)
+	posTx := pospersistence.NewPOSTransactionManager(db)
 
-		// 5. Create transaction managers
-		bookingTx := bookingpersistence.NewBookingTransaction(db)
-		paymentTx := paymentpersistence.NewPaymentTransactionManager(db)
-		checkinTx := checkinpersistence.NewCheckInTransaction(db)
-		payoutTx := payoutpersistence.NewPayoutTransactionManager(db)
-		posTx := pospersistence.NewPOSTransactionManager(db)
+	// 6. Create payment processor (simulated for assessment)
+	paymentProcessor := &SimulatedPaymentProcessor{}
 
-		// 6. Create payment processor (mock for now)
-		paymentProcessor := &MockPaymentProcessor{}
+	// 7. Create reference generators
+	payoutRefGen := &SimpleReferenceGenerator{prefix: "PO"}
+	cashRefGen := &SimpleReferenceGenerator{prefix: "CASH"}
 
-		// 7. Create reference generators
-		payoutRefGen := &SimpleReferenceGenerator{prefix: "PO"}
-		cashRefGen := &SimpleReferenceGenerator{prefix: "CASH"}
+	// 8. Create application use cases
 
-		// 8. Create application use cases
+	// Auth use cases
+	registerUseCase := authapp.NewRegisterUseCase(userRepo)
+	loginUseCase := authapp.NewLoginUseCase(userRepo, jwtService)
+	getProfileUseCase := authapp.NewGetProfileUseCase(userRepo)
 
-		// Auth use cases
-		registerUseCase := authapp.NewRegisterUseCase(userRepo)
-		loginUseCase := authapp.NewLoginUseCase(userRepo, jwtService)
-		getProfileUseCase := authapp.NewGetProfileUseCase(userRepo)
+	// Organizer use cases
+	registerOrganizerUseCase := organizerapp.NewRegisterUseCase(organizerRepo, userRepo)
+	getMyOrganizerUseCase := organizerapp.NewGetMyOrganizerUseCase(organizerRepo)
+	getOrganizerUseCase := organizerapp.NewGetOrganizerUseCase(organizerRepo, userRepo)
+	updateOrganizerUseCase := organizerapp.NewUpdateUseCase(organizerRepo)
+	approveOrganizerUseCase := organizerapp.NewApproveUseCase(organizerRepo, userRepo)
+	rejectOrganizerUseCase := organizerapp.NewRejectUseCase(organizerRepo, userRepo)
 
-		// Organizer use cases
-		registerOrganizerUseCase := organizerapp.NewRegisterUseCase(organizerRepo, userRepo)
-		getMyOrganizerUseCase := organizerapp.NewGetMyOrganizerUseCase(organizerRepo)
-		getOrganizerUseCase := organizerapp.NewGetOrganizerUseCase(organizerRepo, userRepo)
-		updateOrganizerUseCase := organizerapp.NewUpdateUseCase(organizerRepo)
-		approveOrganizerUseCase := organizerapp.NewApproveUseCase(organizerRepo, userRepo)
-		rejectOrganizerUseCase := organizerapp.NewRejectUseCase(organizerRepo, userRepo)
+	// Event use cases
+	createEventUseCase := eventapp.NewCreateUseCase(eventRepo, organizerRepo)
+	getEventUseCase := eventapp.NewGetUseCase(eventRepo, organizerRepo)
+	listEventUseCase := eventapp.NewListUseCase(eventRepo, organizerRepo)
+	updateEventUseCase := eventapp.NewUpdateUseCase(eventRepo, organizerRepo)
+	publishEventUseCase := eventapp.NewPublishUseCase(eventRepo, organizerRepo)
+	cancelEventUseCase := eventapp.NewCancelUseCase(eventRepo, organizerRepo)
+	deleteEventUseCase := eventapp.NewDeleteUseCase(eventRepo, organizerRepo)
 
-		// Event use cases
-		createEventUseCase := eventapp.NewCreateUseCase(eventRepo, organizerRepo)
-		getEventUseCase := eventapp.NewGetUseCase(eventRepo, organizerRepo)
-		listEventUseCase := eventapp.NewListUseCase(eventRepo, organizerRepo)
-		updateEventUseCase := eventapp.NewUpdateUseCase(eventRepo, organizerRepo)
-		publishEventUseCase := eventapp.NewPublishUseCase(eventRepo, organizerRepo)
-		cancelEventUseCase := eventapp.NewCancelUseCase(eventRepo, organizerRepo)
-		deleteEventUseCase := eventapp.NewDeleteUseCase(eventRepo, organizerRepo)
+	// Ticket use cases
+	createTicketUseCase := ticketapp.NewCreateUseCase(ticketRepo, eventRepo, organizerRepo)
+	getTicketUseCase := ticketapp.NewGetUseCase(ticketRepo, eventRepo, organizerRepo)
+	listTicketUseCase := ticketapp.NewListUseCase(ticketRepo, eventRepo, organizerRepo)
+	updateTicketUseCase := ticketapp.NewUpdateUseCase(ticketRepo, eventRepo, organizerRepo)
+	deleteTicketUseCase := ticketapp.NewDeleteUseCase(ticketRepo, eventRepo, organizerRepo)
 
-		// Ticket use cases
-		createTicketUseCase := ticketapp.NewCreateUseCase(ticketRepo, eventRepo, organizerRepo)
-		getTicketUseCase := ticketapp.NewGetUseCase(ticketRepo, eventRepo, organizerRepo)
-		listTicketUseCase := ticketapp.NewListUseCase(ticketRepo, eventRepo, organizerRepo)
-		updateTicketUseCase := ticketapp.NewUpdateUseCase(ticketRepo, eventRepo, organizerRepo)
-		deleteTicketUseCase := ticketapp.NewDeleteUseCase(ticketRepo, eventRepo, organizerRepo)
+	// Booking use cases
+	createBookingUseCase := bookingapp.NewCreateUseCase(bookingRepo, eventRepo, ticketRepo, bookingTx)
+	getBookingUseCase := bookingapp.NewGetUseCase(bookingRepo)
+	listBookingUseCase := bookingapp.NewListUseCase(bookingRepo)
+	cancelBookingUseCase := bookingapp.NewCancelUseCase(bookingRepo, bookingTx)
 
-		// Booking use cases
-		createBookingUseCase := bookingapp.NewCreateUseCase(bookingRepo, eventRepo, ticketRepo, bookingTx)
-		getBookingUseCase := bookingapp.NewGetUseCase(bookingRepo)
-		listBookingUseCase := bookingapp.NewListUseCase(bookingRepo)
-		cancelBookingUseCase := bookingapp.NewCancelUseCase(bookingRepo, bookingTx)
+	// Payment use cases
+	createPaymentUseCase := paymentapp.NewCreatePaymentUseCase(paymentRepo, bookingRepo)
+	processPaymentUseCase := paymentapp.NewProcessPaymentUseCase(paymentRepo, bookingRepo, paymentTx, paymentProcessor)
+	getPaymentUseCase := paymentapp.NewGetPaymentUseCase(paymentRepo)
+	listPaymentsUseCase := paymentapp.NewListPaymentsUseCase(paymentRepo)
+	refundPaymentUseCase := paymentapp.NewRefundPaymentUseCase(paymentRepo, paymentTx)
 
-		// Payment use cases
-		createPaymentUseCase := paymentapp.NewCreatePaymentUseCase(paymentRepo, bookingRepo)
-		processPaymentUseCase := paymentapp.NewProcessPaymentUseCase(paymentRepo, bookingRepo, paymentTx, paymentProcessor)
-		getPaymentUseCase := paymentapp.NewGetPaymentUseCase(paymentRepo)
-		listPaymentsUseCase := paymentapp.NewListPaymentsUseCase(paymentRepo)
-		refundPaymentUseCase := paymentapp.NewRefundPaymentUseCase(paymentRepo, paymentTx)
+	// POS use cases
+	assignStaffUseCase := posapp.NewAssignStaffUseCase(userRepo, organizerRepo, posRepo)
+	listStaffUseCase := posapp.NewListStaffUseCase(organizerRepo, posRepo)
+	updateStaffRoleUseCase := posapp.NewUpdateStaffRoleUseCase(organizerRepo, posRepo)
+	removeStaffUseCase := posapp.NewRemoveStaffUseCase(organizerRepo, posRepo)
+	sellTicketsUseCase := posapp.NewSellTicketsUseCase(userRepo, organizerRepo, eventRepo, posRepo, posTx, cashRefGen)
 
-		// POS use cases
-		assignStaffUseCase := posapp.NewAssignStaffUseCase(userRepo, organizerRepo, posRepo)
-		listStaffUseCase := posapp.NewListStaffUseCase(organizerRepo, posRepo)
-		updateStaffRoleUseCase := posapp.NewUpdateStaffRoleUseCase(organizerRepo, posRepo)
-		removeStaffUseCase := posapp.NewRemoveStaffUseCase(organizerRepo, posRepo)
-		sellTicketsUseCase := posapp.NewSellTicketsUseCase(userRepo, organizerRepo, eventRepo, posRepo, posTx, cashRefGen)
+	// Check-in use cases
+	scanTicketUseCase := checkinapp.NewScanTicketUseCase(ticketRepo, posRepo, checkinTx)
+	getCheckInUseCase := checkinapp.NewGetCheckInUseCase(checkinRepo)
+	listCheckInsUseCase := checkinapp.NewListCheckInsUseCase(checkinRepo)
 
-		// Check-in use cases
-		scanTicketUseCase := checkinapp.NewScanTicketUseCase(ticketRepo, posRepo, checkinTx)
-		getCheckInUseCase := checkinapp.NewGetCheckInUseCase(checkinRepo)
-		listCheckInsUseCase := checkinapp.NewListCheckInsUseCase(checkinRepo)
+	// Payout use cases
+	requestPayoutUseCase := payoutapp.NewRequestPayoutUseCase(organizerRepo, payoutRepo, payoutTx, payoutRefGen)
+	getPayoutUseCase := payoutapp.NewGetPayoutUseCase(organizerRepo, payoutRepo)
+	listPayoutsUseCase := payoutapp.NewListPayoutsUseCase(organizerRepo, payoutRepo)
+	approvePayoutUseCase := payoutapp.NewApprovePayoutUseCase(userRepo, payoutRepo, payoutTx)
+	rejectPayoutUseCase := payoutapp.NewRejectPayoutUseCase(userRepo, payoutRepo, payoutTx)
+	markPayoutPaidUseCase := payoutapp.NewMarkPayoutPaidUseCase(userRepo, payoutRepo, payoutTx)
+	markPayoutFailedUseCase := payoutapp.NewMarkPayoutFailedUseCase(userRepo, payoutRepo, payoutTx)
 
-		// Payout use cases
-		requestPayoutUseCase := payoutapp.NewRequestPayoutUseCase(organizerRepo, payoutRepo, payoutTx, payoutRefGen)
-		getPayoutUseCase := payoutapp.NewGetPayoutUseCase(organizerRepo, payoutRepo)
-		listPayoutsUseCase := payoutapp.NewListPayoutsUseCase(organizerRepo, payoutRepo)
-		approvePayoutUseCase := payoutapp.NewApprovePayoutUseCase(userRepo, payoutRepo, payoutTx)
-		rejectPayoutUseCase := payoutapp.NewRejectPayoutUseCase(userRepo, payoutRepo, payoutTx)
-		markPayoutPaidUseCase := payoutapp.NewMarkPayoutPaidUseCase(userRepo, payoutRepo, payoutTx)
-		markPayoutFailedUseCase := payoutapp.NewMarkPayoutFailedUseCase(userRepo, payoutRepo, payoutTx)
-
-		// 9. Create HTTP handlers
-		authHandler = authhandler.NewHandler(registerUseCase, loginUseCase, getProfileUseCase)
-		organizerHandler = organizerhandler.NewHandler(
-			registerOrganizerUseCase,
-			getMyOrganizerUseCase,
-			getOrganizerUseCase,
-			updateOrganizerUseCase,
-			approveOrganizerUseCase,
-			rejectOrganizerUseCase,
-		)
-		eventHandler = eventhandler.NewHandler(
-			createEventUseCase,
-			getEventUseCase,
-			listEventUseCase,
-			updateEventUseCase,
-			publishEventUseCase,
-			cancelEventUseCase,
-			deleteEventUseCase,
-		)
-		ticketHandler = tickethandler.NewHandler(
-			createTicketUseCase,
-			getTicketUseCase,
-			listTicketUseCase,
-			updateTicketUseCase,
-			deleteTicketUseCase,
-		)
-		bookingHandler = bookinghandler.NewHandler(
-			createBookingUseCase,
-			getBookingUseCase,
-			listBookingUseCase,
-			cancelBookingUseCase,
-		)
-		paymentHandler = paymenthandler.NewHandler(
-			createPaymentUseCase,
-			processPaymentUseCase,
-			getPaymentUseCase,
-			listPaymentsUseCase,
-			refundPaymentUseCase,
-		)
-		posHandler = poshandler.NewHandler(
-			assignStaffUseCase,
-			listStaffUseCase,
-			updateStaffRoleUseCase,
-			removeStaffUseCase,
-			sellTicketsUseCase,
-		)
-		checkinHandler = checkinhandler.NewHandler(
-			scanTicketUseCase,
-			getCheckInUseCase,
-			listCheckInsUseCase,
-		)
-		payoutHandler = payouthandler.NewHandler(
-			requestPayoutUseCase,
-			getPayoutUseCase,
-			listPayoutsUseCase,
-			approvePayoutUseCase,
-			rejectPayoutUseCase,
-			markPayoutPaidUseCase,
-			markPayoutFailedUseCase,
-		)
-	}
+	// 9. Create HTTP handlers
+	authHandler := authhandler.NewHandler(registerUseCase, loginUseCase, getProfileUseCase)
+	organizerHandler := organizerhandler.NewHandler(
+		registerOrganizerUseCase,
+		getMyOrganizerUseCase,
+		getOrganizerUseCase,
+		updateOrganizerUseCase,
+		approveOrganizerUseCase,
+		rejectOrganizerUseCase,
+	)
+	eventHandler := eventhandler.NewHandler(
+		createEventUseCase,
+		getEventUseCase,
+		listEventUseCase,
+		updateEventUseCase,
+		publishEventUseCase,
+		cancelEventUseCase,
+		deleteEventUseCase,
+	)
+	ticketHandler := tickethandler.NewHandler(
+		createTicketUseCase,
+		getTicketUseCase,
+		listTicketUseCase,
+		updateTicketUseCase,
+		deleteTicketUseCase,
+	)
+	bookingHandler := bookinghandler.NewHandler(
+		createBookingUseCase,
+		getBookingUseCase,
+		listBookingUseCase,
+		cancelBookingUseCase,
+	)
+	paymentHandler := paymenthandler.NewHandler(
+		createPaymentUseCase,
+		processPaymentUseCase,
+		getPaymentUseCase,
+		listPaymentsUseCase,
+		refundPaymentUseCase,
+	)
+	posHandler := poshandler.NewHandler(
+		assignStaffUseCase,
+		listStaffUseCase,
+		updateStaffRoleUseCase,
+		removeStaffUseCase,
+		sellTicketsUseCase,
+	)
+	checkinHandler := checkinhandler.NewHandler(
+		scanTicketUseCase,
+		getCheckInUseCase,
+		listCheckInsUseCase,
+	)
+	payoutHandler := payouthandler.NewHandler(
+		requestPayoutUseCase,
+		getPayoutUseCase,
+		listPayoutsUseCase,
+		approvePayoutUseCase,
+		rejectPayoutUseCase,
+		markPayoutPaidUseCase,
+		markPayoutFailedUseCase,
+	)
 
 	// 10. Create Gin router
 	gin.SetMode(gin.ReleaseMode)
@@ -278,7 +254,7 @@ func main() {
 	// Global middleware
 	router.Use(gin.Logger())
 	router.Use(middleware.RecoveryMiddleware())
-	
+
 	// CORS middleware - allow frontend to call backend
 	router.Use(func(c *gin.Context) {
 		c.Writer.Header().Set("Access-Control-Allow-Origin", "*")
@@ -305,35 +281,24 @@ func main() {
 	// Swagger documentation endpoint
 	router.GET("/swagger/*any", ginSwagger.WrapHandler(swaggerFiles.Handler))
 
-	// 11. Register routes (only if not in demo mode)
-	if !cfg.DemoMode {
-		routes.Register(
-			router,
-			routes.Handlers{
-				Auth:      authHandler,
-				Organizer: organizerHandler,
-				Event:     eventHandler,
-				Ticket:    ticketHandler,
-				Booking:   bookingHandler,
-				Payment:   paymentHandler,
-				POS:       posHandler,
-				CheckIn:   checkinHandler,
-				Payout:    payoutHandler,
-			},
-			routes.Dependencies{
-				JWTVerifier: jwtService,
-			},
-		)
-	} else {
-		// In demo mode, provide a demo response
-		router.GET("/api/demo", func(c *gin.Context) {
-			c.JSON(http.StatusOK, gin.H{
-				"message":    "API running in demo mode",
-				"note":       "Database is not connected. Set DEMO_MODE=false and configure DATABASE_URL to enable full functionality",
-				"health_url": "/health",
-			})
-		})
-	}
+	// 11. Register routes
+	routes.Register(
+		router,
+		routes.Handlers{
+			Auth:      authHandler,
+			Organizer: organizerHandler,
+			Event:     eventHandler,
+			Ticket:    ticketHandler,
+			Booking:   bookingHandler,
+			Payment:   paymentHandler,
+			POS:       posHandler,
+			CheckIn:   checkinHandler,
+			Payout:    payoutHandler,
+		},
+		routes.Dependencies{
+			JWTVerifier: jwtService,
+		},
+	)
 
 	// 12. Start HTTP server
 	server := &http.Server{
@@ -372,12 +337,11 @@ func main() {
 	log.Println("✅ Server exited gracefully")
 }
 
-// MockPaymentProcessor is a simple payment processor for development
-type MockPaymentProcessor struct{}
+// SimulatedPaymentProcessor simulates online payment results for the assessment.
+type SimulatedPaymentProcessor struct{}
 
-func (m *MockPaymentProcessor) Process(ctx context.Context, amount int64, method payment.Method) (bool, error) {
-	// In production, integrate with real payment gateway (Stripe, PayPal, Chapa, etc.)
-	log.Printf("Processing payment: amount=%d, method=%v", amount, method)
+func (m *SimulatedPaymentProcessor) Process(ctx context.Context, amount int64, method payment.Method) (bool, error) {
+	log.Printf("Processing simulated payment: amount=%d, method=%v", amount, method)
 	return true, nil
 }
 
@@ -387,8 +351,6 @@ type SimpleReferenceGenerator struct {
 }
 
 func (g *SimpleReferenceGenerator) Generate() (string, error) {
-	// In production, use a more sophisticated reference generator
-	// This is a simple timestamp-based generator for development
 	timestamp := time.Now().UnixNano()
 	return g.prefix + "-" + time.Now().Format("20060102") + "-" + string(rune(timestamp%10000)), nil
 }

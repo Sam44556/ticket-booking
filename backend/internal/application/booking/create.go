@@ -134,6 +134,9 @@ func (uc *CreateUseCase) Execute(
 
 		// 8. Ticket type must be active and available for sale.
 		if err := ticketType.CanSell(item.Quantity, now); err != nil {
+			if errors.Is(err, ticketdomain.ErrInsufficientInventory) {
+				return nil, ErrInsufficientTickets
+			}
 			return nil, ErrTicketNotAvailable
 		}
 
