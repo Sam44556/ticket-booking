@@ -1,7 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { eventsApi } from './api';
-import { PaginationParams } from '../../types/common';
-import { CreateEventRequest, UpdateEventRequest } from '../../types/api';
+import type { PaginationParams } from '../../types/common';
+import type { CreateEventRequest, UpdateEventRequest } from '../../types/api';
 
 export function useEvents(params?: PaginationParams) {
   return useQuery({

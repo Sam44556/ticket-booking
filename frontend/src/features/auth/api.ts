@@ -1,5 +1,5 @@
 import api from '../../lib/axios';
-import { 
+import type {
   LoginRequest, 
   RegisterRequest, 
   AuthResponse, 
@@ -9,12 +9,15 @@ import {
 
 export const authApi = {
   login: async (data: LoginRequest): Promise<AuthResponse> => {
-    const response = await api.post<AuthResponse>('/auth/login', data);
-    return response.data;
+    const response = await api.post<{
+      accessToken: string;
+      user: User;
+    }>('/auth/login', data);
+    return { token: response.data.accessToken, user: response.data.user };
   },
 
-  register: async (data: RegisterRequest): Promise<AuthResponse> => {
-    const response = await api.post<AuthResponse>('/auth/register', data);
+  register: async (data: RegisterRequest): Promise<User> => {
+    const response = await api.post<User>('/auth/register', data);
     return response.data;
   },
 

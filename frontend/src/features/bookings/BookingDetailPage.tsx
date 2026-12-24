@@ -1,7 +1,7 @@
 import { useParams, useNavigate } from 'react-router-dom';
-import { CheckCircle, XCircle } from 'lucide-react';
+import { ArrowLeft, CheckCircle, Ticket, XCircle } from 'lucide-react';
 import { useBooking, useCancelBooking } from './hooks';
-import { useProcessPayment } from '../payments/hooks';
+import { useCreatePayment, useProcessPayment } from '../payments/hooks';
 import { Layout } from '../../components/layout/Layout';
 import { Card, CardContent, CardHeader, CardTitle } from '../../components/ui/Card';
 import { Button } from '../../components/ui/Button';
@@ -14,6 +14,7 @@ export function BookingDetailPage() {
   const navigate = useNavigate();
   
   const { data: booking, isLoading, error } = useBooking(id!);
+  const { mutate: createPayment, isPending: isCreatingPayment, error: paymentError } = useCreatePayment();
   const { mutate: processPayment, isPending: isProcessing } = useProcessPayment();
   const { mutate: cancelBooking, isPending: isCancelling } = useCancelBooking();
 
@@ -21,16 +22,18 @@ export function BookingDetailPage() {
   if (error || !booking) return <Layout><ErrorMessage message="Booking not found" /></Layout>;
 
   const handlePayment = () => {
-    // In a real application, this would integrate with a payment gateway
-    // For now, we'll simulate payment completion
-    processPayment(
-      { 
-        paymentId: booking.id, // This should be the payment ID from createPayment
-        transactionRef: `TXN-${Date.now()}` 
+    createPayment(
+      {
+        bookingId: booking.id,
+        paymentMethod: 'online',
+        idempotencyKey: crypto.randomUUID(),
       },
       {
-        onSuccess: () => {
-          navigate(`/tickets?booking=${booking.id}`);
+        onSuccess: (payment) => {
+          processPayment(
+            { paymentId: payment.id, transactionRef: `TXN-${crypto.randomUUID()}` },
+            { onSuccess: () => navigate(`/tickets?booking=${booking.id}`) }
+          );
         },
       }
     );
@@ -48,11 +51,12 @@ export function BookingDetailPage() {
 
   return (
     <Layout>
-      <div className="max-w-2xl mx-auto space-y-6">
+      <div className="booking-detail-page">
+        <button type="button" className="back-link" onClick={() => navigate(-1)}><ArrowLeft size={17} /> Back</button>
         <Card>
           <CardHeader>
             <div className="flex justify-between items-start">
-              <CardTitle>Booking Details</CardTitle>
+              <CardTitle>Booking summary</CardTitle>
               <div className="flex items-center">
                 {booking.status === 'confirmed' ? (
                   <span className="flex items-center text-green-600">
@@ -75,9 +79,12 @@ export function BookingDetailPage() {
           </CardHeader>
           <CardContent>
             <div className="space-y-4">
-              <div>
+              <div className="booking-reference">
+                <Ticket size={17} />
+                <span>
                 <p className="text-sm text-gray-600">Booking ID</p>
                 <p className="font-mono text-sm">{booking.id}</p>
+                </span>
               </div>
 
               <div>
@@ -109,13 +116,14 @@ export function BookingDetailPage() {
               <div className="border-t pt-4 space-y-2">
                 {booking.status === 'pending' && (
                   <>
+                    {paymentError && <p className="form-error">Payment couldn’t be started. Please try again.</p>}
                     <Button
                       className="w-full"
                       size="lg"
                       onClick={handlePayment}
-                      isLoading={isProcessing}
+                      isLoading={isCreatingPayment || isProcessing}
                     >
-                      Proceed to Payment
+                      Proceed to secure payment
                     </Button>
                     <Button
                       variant="danger"

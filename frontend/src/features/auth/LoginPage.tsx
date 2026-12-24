@@ -1,11 +1,12 @@
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
+import { ArrowLeft, ArrowRight, Ticket } from 'lucide-react';
 import { useLogin } from './hooks';
 import { Button } from '../../components/ui/Button';
 import { Input } from '../../components/ui/Input';
-import { Card, CardContent, CardHeader, CardTitle } from '../../components/ui/Card';
+import { getApiErrorMessage } from '../../lib/axios';
 
 const loginSchema = z.object({
   email: z.string().email('Invalid email address'),
@@ -16,6 +17,7 @@ type LoginFormData = z.infer<typeof loginSchema>;
 
 export function LoginPage() {
   const { mutate: login, isPending, error } = useLogin();
+  const registered = (useLocation().state as { registered?: boolean } | null)?.registered;
   
   const {
     register,
@@ -30,20 +32,21 @@ export function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-50 py-12 px-4 sm:px-6 lg:px-8">
-      <div className="max-w-md w-full">
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-center">Login to TicketHub</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-              {error && (
-                <div className="p-3 bg-red-50 border border-red-200 rounded-lg text-sm text-red-800">
-                  {(error as any)?.response?.data?.error || 'Login failed. Please try again.'}
-                </div>
-              )}
-
+    <div className="auth-shell">
+      <Link to="/" className="auth-back"><ArrowLeft size={16} /> Back to Evently</Link>
+      <div className="auth-promo auth-promo-login">
+        <Link to="/" className="brand auth-brand"><span className="brand-mark"><Ticket size={19} /></span><span>event<span className="brand-accent">ly</span></span></Link>
+        <div className="auth-promo-copy"><span className="eyebrow eyebrow-light">Make room for a little magic</span><h1>Good nights<br />start with a plan.</h1><p>Find your people, find your event, and get ready for a story worth telling.</p></div>
+        <span className="auth-promo-foot">Find your next favorite thing.</span>
+      </div>
+      <div className="auth-form-area">
+        <div className="auth-form-card">
+          <span className="eyebrow">Welcome back</span>
+          <h2>Sign in to Evently</h2>
+          <p className="auth-intro">Pick up where the good times left off.</p>
+          {registered && <div className="notice notice-success">Account created. Sign in with your new details to continue.</div>}
+          {error && <div className="notice notice-error">{getApiErrorMessage(error, 'Login failed. Please try again.')}</div>}
+          <form onSubmit={handleSubmit(onSubmit)} className="auth-form">
               <Input
                 label="Email"
                 type="email"
@@ -65,18 +68,11 @@ export function LoginPage() {
                 className="w-full"
                 isLoading={isPending}
               >
-                Login
+                Sign in <ArrowRight size={17} />
               </Button>
-
-              <p className="text-center text-sm text-gray-600">
-                Don't have an account?{' '}
-                <Link to="/register" className="text-blue-600 hover:underline">
-                  Register here
-                </Link>
-              </p>
-            </form>
-          </CardContent>
-        </Card>
+          </form>
+          <p className="auth-switch">New to Evently? <Link to="/register">Create an account</Link></p>
+        </div>
       </div>
     </div>
   );

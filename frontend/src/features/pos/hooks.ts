@@ -1,6 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { posApi } from './api';
-import { CreatePOSSaleRequest } from '../../types/api';
+import type { CreatePOSSaleRequest } from '../../types/api';
 
 export function useCreatePOSSale() {
   const queryClient = useQueryClient();

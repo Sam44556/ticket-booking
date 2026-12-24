@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { Html5QrcodeScanner } from 'html5-qrcode';
 import { CheckCircle, XCircle, Camera } from 'lucide-react';
 import { useScanTicket, useMyCheckIns } from './hooks';
@@ -10,6 +10,7 @@ import { Input } from '../../components/ui/Input';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../../components/ui/Table';
 import { LoadingSpinner } from '../../components/shared/LoadingSpinner';
 import { formatDateTime } from '../../utils/format';
+import { getApiErrorMessage } from '../../lib/axios';
 
 export function ScannerDashboard() {
   const { data: staff, isLoading: staffLoading } = usePOSStaff();
@@ -24,6 +25,30 @@ export function ScannerDashboard() {
     success: boolean;
     message: string;
   } | null>(null);
+
+  const handleScan = useCallback((ticketIdentifier: string) => {
+    if (!assignedEvent) return;
+
+    scanTicket(
+      { ticketIdentifier, eventId: assignedEvent },
+      {
+        onSuccess: () => {
+          setLastScanResult({
+            success: true,
+            message: 'Ticket checked in successfully!',
+          });
+          setTimeout(() => setLastScanResult(null), 3000);
+        },
+        onError: (error: unknown) => {
+          setLastScanResult({
+            success: false,
+            message: getApiErrorMessage(error, 'Check-in failed'),
+          });
+          setTimeout(() => setLastScanResult(null), 3000);
+        },
+      }
+    );
+  }, [assignedEvent, scanTicket]);
 
   useEffect(() => {
     if (scanMode === 'camera' && assignedEvent) {
@@ -46,31 +71,7 @@ export function ScannerDashboard() {
         scanner.clear();
       };
     }
-  }, [scanMode, assignedEvent]);
-
-  const handleScan = (ticketIdentifier: string) => {
-    if (!assignedEvent) return;
-
-    scanTicket(
-      { ticketIdentifier, eventId: assignedEvent },
-      {
-        onSuccess: () => {
-          setLastScanResult({
-            success: true,
-            message: 'Ticket checked in successfully!',
-          });
-          setTimeout(() => setLastScanResult(null), 3000);
-        },
-        onError: (error: any) => {
-          setLastScanResult({
-            success: false,
-            message: error.response?.data?.error || 'Check-in failed',
-          });
-          setTimeout(() => setLastScanResult(null), 3000);
-        },
-      }
-    );
-  };
+  }, [scanMode, assignedEvent, handleScan]);
 
   const handleManualScan = () => {
     if (manualCode.trim()) {

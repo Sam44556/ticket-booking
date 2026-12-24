@@ -1,5 +1,5 @@
 import api from '../../lib/axios';
-import { POSSale, CreatePOSSaleRequest } from '../../types/api';
+import type { POSSale, CreatePOSSaleRequest } from '../../types/api';
 
 export const posApi = {
   createSale: async (data: CreatePOSSaleRequest): Promise<POSSale> => {

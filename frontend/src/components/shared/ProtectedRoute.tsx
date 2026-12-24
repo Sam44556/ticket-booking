@@ -1,7 +1,7 @@
-import { ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { Navigate } from 'react-router-dom';
 import { useAuthStore } from '../../store/authStore';
-import { UserRole } from '../../types/common';
+import type { UserRole } from '../../types/common';
 
 interface ProtectedRouteProps {
   children: ReactNode;

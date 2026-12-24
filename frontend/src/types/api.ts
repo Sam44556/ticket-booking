@@ -1,4 +1,4 @@
-import { EventStatus, BookingStatus, PaymentStatus, PayoutStatus } from './common';
+import type { EventStatus, BookingStatus, PaymentStatus, PayoutStatus } from './common';
 
 // Event Types
 export interface Event {
@@ -7,6 +7,8 @@ export interface Event {
   name: string;
   description: string;
   venue: string;
+  venueAddress?: string;
+  category?: string;
   startDate: string;
   endDate: string;
   status: EventStatus;
@@ -15,16 +17,18 @@ export interface Event {
   updatedAt: string;
 }
 
-export interface CreateEventRequest {
+export type CreateEventRequest = {
   name: string;
   description: string;
   venue: string;
+  venueAddress: string;
+  category: string;
   startDate: string;
   endDate: string;
   imageUrl?: string;
-}
+};
 
-export interface UpdateEventRequest extends Partial<CreateEventRequest> {}
+export type UpdateEventRequest = Partial<CreateEventRequest>;
 
 // Ticket Types
 export interface TicketType {
@@ -50,7 +54,7 @@ export interface CreateTicketTypeRequest {
   salesEndDate: string;
 }
 
-export interface UpdateTicketTypeRequest extends Partial<CreateTicketTypeRequest> {}
+export type UpdateTicketTypeRequest = Partial<CreateTicketTypeRequest>;
 
 // Booking Types
 export interface BookingItem {
@@ -72,6 +76,10 @@ export interface Booking {
 
 export interface CreateBookingRequest {
   eventId: string;
+  buyerName: string;
+  buyerEmail: string;
+  buyerPhone: string;
+  idempotencyKey: string;
   items: Array<{
     ticketTypeId: string;
     quantity: number;
@@ -94,6 +102,7 @@ export interface Payment {
 export interface CreatePaymentRequest {
   bookingId: string;
   paymentMethod: string;
+  idempotencyKey: string;
 }
 
 export interface ProcessPaymentRequest {

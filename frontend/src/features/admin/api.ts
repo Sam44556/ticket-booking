@@ -1,5 +1,5 @@
 import api from '../../lib/axios';
-import { Organizer, DashboardStats } from '../../types/api';
+import type { Organizer, DashboardStats } from '../../types/api';
 
 export const adminApi = {
   getPendingOrganizers: async (): Promise<Organizer[]> => {

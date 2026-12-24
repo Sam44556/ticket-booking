@@ -103,7 +103,7 @@ func (h *Handler) Process(c *gin.Context) {
 		return
 	}
 
-	input := payment.ProcessPaymentInput{	}
+	input := payment.ProcessPaymentInput{PaymentID: paymentID}
 
 	output, err := h.process.Execute(c.Request.Context(), input)
 	if err != nil {

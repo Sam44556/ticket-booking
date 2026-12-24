@@ -22,6 +22,8 @@ func registerProtectedTicketRoutes(
 	router *gin.RouterGroup,
 	handler *tickethandler.Handler,
 ) {
+	router.GET("/bookings/:id/tickets", handler.ListBookingTickets)
+
 	tickets := router.Group("/events/:id/tickets")
 	tickets.Use(middleware.RequireRoles("organizer"))
 

@@ -1,6 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { organizerApi } from './api';
-import { CreateTicketTypeRequest, UpdateTicketTypeRequest } from '../../types/api';
+import type { CreateTicketTypeRequest, UpdateTicketTypeRequest } from '../../types/api';
 
 export function useOrganizerProfile() {
   return useQuery({

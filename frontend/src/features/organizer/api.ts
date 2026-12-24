@@ -1,5 +1,5 @@
 import api from '../../lib/axios';
-import { 
+import type {
   Organizer, 
   TicketType, 
   CreateTicketTypeRequest, 
@@ -27,7 +27,16 @@ export const organizerApi = {
 
   // Ticket Management
   createTicketType: async (eventId: string, data: CreateTicketTypeRequest): Promise<TicketType> => {
-    const response = await api.post<TicketType>(`/events/${eventId}/tickets`, data);
+    const response = await api.post<TicketType>(`/events/${eventId}/tickets`, {
+      name: data.name,
+      description: data.description,
+      price: data.priceInCents,
+      currency: 'ETB',
+      quantity_total: data.quantity,
+      max_per_order: 10,
+      sales_starts_at: data.salesStartDate || null,
+      sales_ends_at: data.salesEndDate || null,
+    });
     return response.data;
   },
 

@@ -1,6 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { checkinApi } from './api';
-import { ScanTicketRequest } from '../../types/api';
+import type { ScanTicketRequest } from '../../types/api';
 
 export function useScanTicket() {
   const queryClient = useQueryClient();

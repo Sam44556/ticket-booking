@@ -1,0 +1,4170 @@
+{
+    "swagger": "2.0",
+    "info": {
+        "description": "REST API for an event ticket booking and management system.\nSupports attendees, organizers, POS operators, scanners, and administrators.",
+        "title": "Ticket Booking API",
+        "contact": {
+            "name": "Brothers IT PLC",
+            "email": "support@brothersit.com"
+        },
+        "version": "1.0"
+    },
+    "host": "localhost:8080",
+    "basePath": "/api",
+    "paths": {
+        "/auth/login": {
+            "post": {
+                "description": "Authenticates a user and returns a JWT access token",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Authentication"
+                ],
+                "summary": "User login",
+                "parameters": [
+                    {
+                        "description": "Login credentials",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_dto_auth.LoginRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Login successful",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.SuccessResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_dto_auth.LoginResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid request data",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Invalid email or password",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Account is inactive",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/auth/profile": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Returns the authenticated user's profile information",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Authentication"
+                ],
+                "summary": "Get current user profile",
+                "responses": {
+                    "200": {
+                        "description": "Profile retrieved successfully",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.SuccessResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_dto_auth.UserResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "401": {
+                        "description": "Authentication required or invalid token",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "User not found",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/auth/register": {
+            "post": {
+                "description": "Creates a new attendee account in the system",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Authentication"
+                ],
+                "summary": "Register a new user",
+                "parameters": [
+                    {
+                        "description": "Registration details",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_dto_auth.RegisterRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "User registered successfully",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.SuccessResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_dto_auth.RegisterResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid request data or validation error",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse"
+                        }
+                    },
+                    "409": {
+                        "description": "Email already registered",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/bookings": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Returns all bookings for the authenticated user",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Bookings"
+                ],
+                "summary": "List my bookings",
+                "responses": {
+                    "200": {
+                        "description": "Bookings retrieved successfully",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.SuccessResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_dto_booking.BookingResponse"
+                                            }
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "401": {
+                        "description": "Authentication required",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse"
+                        }
+                    }
+                }
+            },
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Creates a new booking and reserves tickets. Supports authenticated and guest booking.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Bookings"
+                ],
+                "summary": "Create a booking",
+                "parameters": [
+                    {
+                        "description": "Booking details",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_dto_booking.CreateBookingRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Booking created successfully",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.SuccessResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_dto_booking.BookingResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid request data, event not available, ticket not available, or insufficient tickets",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Authentication required",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Event or ticket type not found",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/bookings/{bookingId}/payments": {
+            "get": {
+                "description": "Returns all payments associated with a booking",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Payments"
+                ],
+                "summary": "List payments for booking",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Booking ID",
+                        "name": "bookingId",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Payments retrieved successfully",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.SuccessResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_dto_payment.PaymentResponse"
+                                            }
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "Booking ID required",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/bookings/{id}": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Returns detailed booking information with items",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Bookings"
+                ],
+                "summary": "Get booking by ID",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Booking ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Booking retrieved successfully",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.SuccessResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_dto_booking.BookingResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "Booking ID required",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Authentication required",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Access denied",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Booking not found",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/bookings/{id}/cancel": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Cancels a pending booking and releases reserved tickets",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Bookings"
+                ],
+                "summary": "Cancel booking",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Booking ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Booking cancelled successfully",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.SuccessResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_dto_booking.BookingResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "Booking ID required or cannot cancel confirmed booking",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Authentication required",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Access denied",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Booking not found",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/checkins": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Returns all check-ins for a specific event",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Check-in"
+                ],
+                "summary": "List check-ins for event",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Event ID",
+                        "name": "event_id",
+                        "in": "query",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Check-ins retrieved successfully",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.SuccessResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_dto_checkin.CheckInResponse"
+                                            }
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "Event ID required",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Authentication required",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/checkins/scan": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Scans a ticket code and marks it as used",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Check-in"
+                ],
+                "summary": "Scan and check-in ticket",
+                "parameters": [
+                    {
+                        "description": "Ticket scan details",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_dto_checkin.ScanTicketRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Ticket checked in successfully",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.SuccessResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_dto_checkin.CheckInResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid request data or ticket already used",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Authentication required",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Only scanner staff can check-in tickets",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Ticket or staff not found",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/checkins/{ticketId}": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Returns check-in information for a specific ticket",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Check-in"
+                ],
+                "summary": "Get check-in details",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Ticket ID",
+                        "name": "ticketId",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Check-in retrieved successfully",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.SuccessResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_dto_checkin.CheckInResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "Ticket ID required",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Authentication required",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Check-in not found",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/events": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Returns all events for the authenticated organizer",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Events"
+                ],
+                "summary": "List events",
+                "responses": {
+                    "200": {
+                        "description": "Events retrieved successfully",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.SuccessResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_dto_event.EventResponse"
+                                            }
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "401": {
+                        "description": "Authentication required",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Organizer approval required",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Organizer not found",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse"
+                        }
+                    }
+                }
+            },
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Creates a new event. Requires approved organizer account.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Events"
+                ],
+                "summary": "Create a new event",
+                "parameters": [
+                    {
+                        "description": "Event details",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_dto_event.CreateEventRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Event created successfully",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.SuccessResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_dto_event.EventResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid request data",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Authentication required",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Organizer approval required",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Organizer not found",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/events/{id}": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Returns detailed information about a specific event",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Events"
+                ],
+                "summary": "Get event by ID",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Event ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Event retrieved successfully",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.SuccessResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_dto_event.EventResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "Event ID required",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Authentication required",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Access denied",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Event or organizer not found",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse"
+                        }
+                    }
+                }
+            },
+            "put": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Updates event details. Must be event organizer.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Events"
+                ],
+                "summary": "Update event",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Event ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Updated event details",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_dto_event.UpdateEventRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Event updated successfully",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.SuccessResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_dto_event.EventResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid request data or event ID required",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Authentication required",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Access denied or organizer approval required",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Event or organizer not found",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse"
+                        }
+                    }
+                }
+            },
+            "delete": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Deletes a draft event. Must be event organizer. Cannot delete published events.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Events"
+                ],
+                "summary": "Delete event",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Event ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "Event deleted successfully"
+                    },
+                    "400": {
+                        "description": "Event ID required or cannot delete published event",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Authentication required",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Access denied or organizer approval required",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Event or organizer not found",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/events/{id}/cancel": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Cancels a published event. Must be event organizer.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Events"
+                ],
+                "summary": "Cancel event",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Event ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Event cancelled successfully",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.SuccessResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_dto_event.EventResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "Event ID required or cannot cancel in current status",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Authentication required",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Access denied or organizer approval required",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Event or organizer not found",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/events/{id}/publish": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Changes event status from draft to published. Must be event organizer.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Events"
+                ],
+                "summary": "Publish event",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Event ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Event published successfully",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.SuccessResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_dto_event.EventResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "Event ID required or cannot publish in current status",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Authentication required",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Access denied or organizer approval required",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Event or organizer not found",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/organizers/me": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Returns the authenticated user's organizer account information",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Organizers"
+                ],
+                "summary": "Get my organizer account",
+                "responses": {
+                    "200": {
+                        "description": "Operation successful",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.SuccessResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_dto_organizer.OrganizerResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "401": {
+                        "description": "Authentication required",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Organizer account not found",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse"
+                        }
+                    }
+                }
+            },
+            "put": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Updates the authenticated user's organizer account information",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Organizers"
+                ],
+                "summary": "Update my organizer account",
+                "parameters": [
+                    {
+                        "description": "Updated organizer details",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_dto_organizer.UpdateOrganizerRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Operation successful",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.SuccessResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_dto_organizer.OrganizerResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid request data",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Authentication required",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Organizer account not found",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/organizers/register": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Allows an authenticated user to register as an event organizer",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Organizers"
+                ],
+                "summary": "Register as an organizer",
+                "parameters": [
+                    {
+                        "description": "Organizer registration details",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_dto_organizer.RegisterOrganizerRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Organizer registered successfully",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.SuccessResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_dto_organizer.OrganizerResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid request data",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Authentication required",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "User not found",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse"
+                        }
+                    },
+                    "409": {
+                        "description": "Organizer account already exists",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/organizers/{id}": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Returns organizer details by ID. Requires admin role.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Organizers"
+                ],
+                "summary": "Get organizer by ID (Admin only)",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Organizer ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Operation successful",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.SuccessResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_dto_organizer.OrganizerResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "Organizer ID required",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Authentication required",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Admin access required",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "User or organizer not found",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/organizers/{id}/approve": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Approves a pending organizer account. Requires admin role.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Organizers"
+                ],
+                "summary": "Approve organizer (Admin only)",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Organizer ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Operation successful",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.SuccessResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_dto_organizer.OrganizerResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "Organizer ID required or cannot approve in current status",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Authentication required",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Admin access required",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "User or organizer not found",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/organizers/{id}/reject": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Rejects a pending organizer account. Requires admin role.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Organizers"
+                ],
+                "summary": "Reject organizer (Admin only)",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Organizer ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Operation successful",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.SuccessResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_dto_organizer.OrganizerResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "Organizer ID required or cannot reject in current status",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Authentication required",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Admin access required",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "User or organizer not found",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/payments": {
+            "post": {
+                "description": "Creates a payment record for a booking",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Payments"
+                ],
+                "summary": "Create payment intent",
+                "parameters": [
+                    {
+                        "description": "Payment details",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_dto_payment.CreatePaymentRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Payment created successfully",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.SuccessResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_dto_payment.PaymentResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid request data or booking already paid",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Booking not found",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/payments/{id}": {
+            "get": {
+                "description": "Returns payment details",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Payments"
+                ],
+                "summary": "Get payment by ID",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Payment ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Payment retrieved successfully",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.SuccessResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_dto_payment.PaymentResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "Payment ID required",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Payment not found",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/payments/{id}/process": {
+            "post": {
+                "description": "Processes/simulates a payment and completes the booking",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Payments"
+                ],
+                "summary": "Process payment",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Payment ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Payment processed successfully",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.SuccessResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_dto_payment.PaymentResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "Payment ID required or payment not pending",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Payment not found",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/payments/{id}/refund": {
+            "post": {
+                "description": "Refunds a payment and cancels the booking",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Payments"
+                ],
+                "summary": "Refund payment",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Payment ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Payment refunded successfully",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.SuccessResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_dto_payment.PaymentResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "Payment ID required or payment not succeeded",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Payment not found",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/payouts": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Returns all payouts for the authenticated organizer",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Payouts"
+                ],
+                "summary": "List payouts",
+                "responses": {
+                    "200": {
+                        "description": "Payouts retrieved successfully",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.SuccessResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_dto_payout.PayoutResponse"
+                                            }
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "401": {
+                        "description": "Authentication required",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Organizer access required",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Organizer not found",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse"
+                        }
+                    }
+                }
+            },
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Creates a payout request to withdraw available balance",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Payouts"
+                ],
+                "summary": "Request payout",
+                "parameters": [
+                    {
+                        "description": "Payout request details",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_dto_payout.RequestPayoutRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Payout requested successfully",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.SuccessResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_dto_payout.PayoutResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid request data or insufficient balance",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Authentication required",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Organizer access required",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Organizer not found",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/payouts/{id}": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Returns payout information by ID",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Payouts"
+                ],
+                "summary": "Get payout details",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Payout ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Payout retrieved successfully",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.SuccessResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_dto_payout.PayoutResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "Payout ID required",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Authentication required",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Organizer or admin access required",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Payout or organizer not found",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/payouts/{id}/approve": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Approves a pending payout request",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Payouts"
+                ],
+                "summary": "Approve payout (Admin only)",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Payout ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Payout approved successfully",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.SuccessResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_dto_payout.PayoutResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "Payout ID required or payout not pending",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Authentication required",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Admin access required",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Payout not found",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/payouts/{id}/failed": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Marks an approved payout as failed and returns balance",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Payouts"
+                ],
+                "summary": "Mark payout as failed (Admin only)",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Payout ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Payout marked as failed",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.SuccessResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_dto_payout.PayoutResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "Payout ID required or payout not approved",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Authentication required",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Admin access required",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Payout not found",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/payouts/{id}/paid": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Marks an approved payout as paid after bank transfer",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Payouts"
+                ],
+                "summary": "Mark payout as paid (Admin only)",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Payout ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Payout marked as paid",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.SuccessResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_dto_payout.PayoutResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "Payout ID required or payout not approved",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Authentication required",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Admin access required",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Payout not found",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/payouts/{id}/reject": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Rejects a pending payout request",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Payouts"
+                ],
+                "summary": "Reject payout (Admin only)",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Payout ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Payout rejected successfully",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.SuccessResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_dto_payout.PayoutResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "Payout ID required or payout not pending",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Authentication required",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Admin access required",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Payout not found",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/pos/sales": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Creates booking, processes cash payment, and issues tickets instantly",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "POS"
+                ],
+                "summary": "Sell tickets at POS (Cash)",
+                "parameters": [
+                    {
+                        "description": "Ticket sale details",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_dto_pos.CashSaleRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Tickets sold successfully",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.SuccessResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_dto_pos.CashSaleResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid request data or insufficient tickets",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Authentication required",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Only POS staff can sell tickets",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Event, ticket type, or staff not found",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/pos/staff": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Returns all staff members assigned to the organizer",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "POS"
+                ],
+                "summary": "List POS staff",
+                "responses": {
+                    "200": {
+                        "description": "Staff list retrieved successfully",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.SuccessResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_dto_pos.StaffResponse"
+                                            }
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "401": {
+                        "description": "Authentication required",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Organizer access required",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Organizer not found",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse"
+                        }
+                    }
+                }
+            },
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Assigns a staff member to an organizer's POS system",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "POS"
+                ],
+                "summary": "Assign POS staff",
+                "parameters": [
+                    {
+                        "description": "Staff assignment details",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_dto_pos.AssignStaffRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Staff assigned successfully",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.SuccessResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_dto_pos.StaffResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid request data",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Authentication required",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Only organizer can assign staff",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "User or organizer not found",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse"
+                        }
+                    },
+                    "409": {
+                        "description": "Staff already assigned",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/pos/staff/{id}": {
+            "delete": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Removes a staff member from the organizer's POS system",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "POS"
+                ],
+                "summary": "Remove POS staff",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Staff ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "Staff removed successfully"
+                    },
+                    "400": {
+                        "description": "Staff ID required",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Authentication required",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Only organizer can remove staff",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Staff or organizer not found",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/pos/staff/{id}/role": {
+            "put": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Updates a staff member's role (cashier or scanner)",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "POS"
+                ],
+                "summary": "Update staff role",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Staff ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "New role",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_dto_pos.UpdateStaffRoleRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Staff role updated successfully",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.SuccessResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_dto_pos.StaffResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid request data or staff ID required",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Authentication required",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Only organizer can update staff",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Staff or organizer not found",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/tickets": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Returns all ticket types for a specific event",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Ticket Types"
+                ],
+                "summary": "List ticket types",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Event ID",
+                        "name": "event_id",
+                        "in": "query",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Ticket types retrieved successfully",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.SuccessResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_dto_ticket.TicketTypeResponse"
+                                            }
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "Event ID is required",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Authentication required",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse"
+                        }
+                    }
+                }
+            },
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Creates a new ticket type for an event. Must be event organizer.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Ticket Types"
+                ],
+                "summary": "Create ticket type",
+                "parameters": [
+                    {
+                        "description": "Ticket type details",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_dto_ticket.CreateTicketTypeRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Ticket type created successfully",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.SuccessResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_dto_ticket.TicketTypeResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid request data",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Authentication required",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Only event organizer can create ticket types",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Event or organizer not found",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/tickets/{id}": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Returns detailed information about a specific ticket type",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Ticket Types"
+                ],
+                "summary": "Get ticket type by ID",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Ticket Type ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Ticket type retrieved successfully",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.SuccessResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_dto_ticket.TicketTypeResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "Ticket type ID required",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Authentication required",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Ticket type not found",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse"
+                        }
+                    }
+                }
+            },
+            "put": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Updates ticket type details. Must be event organizer.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Ticket Types"
+                ],
+                "summary": "Update ticket type",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Ticket Type ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Updated ticket type details",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_dto_ticket.UpdateTicketTypeRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Ticket type updated successfully",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.SuccessResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_dto_ticket.TicketTypeResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid request data or ticket type ID required",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Authentication required",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Only event organizer can update",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Ticket type, event, or organizer not found",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse"
+                        }
+                    }
+                }
+            },
+            "delete": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Deletes a ticket type. Must be event organizer. Cannot delete if bookings exist.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Ticket Types"
+                ],
+                "summary": "Delete ticket type",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Ticket Type ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "Ticket type deleted successfully"
+                    },
+                    "400": {
+                        "description": "Ticket type ID required or cannot delete with existing bookings",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Authentication required",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Only event organizer can delete",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Ticket type, event, or organizer not found",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        }
+    },
+    "definitions": {
+        "github_com_Sam44556_ticket-booking_backend_internal_delivery_http_dto_auth.LoginRequest": {
+            "type": "object",
+            "required": [
+                "email",
+                "password"
+            ],
+            "properties": {
+                "email": {
+                    "type": "string"
+                },
+                "password": {
+                    "type": "string"
+                }
+            }
+        },
+        "github_com_Sam44556_ticket-booking_backend_internal_delivery_http_dto_auth.LoginResponse": {
+            "type": "object",
+            "properties": {
+                "access_token": {
+                    "type": "string"
+                },
+                "token_type": {
+                    "type": "string"
+                },
+                "user": {
+                    "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_dto_auth.UserResponse"
+                }
+            }
+        },
+        "github_com_Sam44556_ticket-booking_backend_internal_delivery_http_dto_auth.RegisterRequest": {
+            "type": "object",
+            "required": [
+                "email",
+                "full_name",
+                "password",
+                "phone"
+            ],
+            "properties": {
+                "email": {
+                    "type": "string",
+                    "maxLength": 255
+                },
+                "full_name": {
+                    "type": "string",
+                    "maxLength": 100,
+                    "minLength": 2
+                },
+                "password": {
+                    "type": "string",
+                    "maxLength": 72,
+                    "minLength": 8
+                },
+                "phone": {
+                    "type": "string",
+                    "maxLength": 20,
+                    "minLength": 7
+                }
+            }
+        },
+        "github_com_Sam44556_ticket-booking_backend_internal_delivery_http_dto_auth.RegisterResponse": {
+            "type": "object",
+            "properties": {
+                "created_at": {
+                    "type": "string"
+                },
+                "email": {
+                    "type": "string"
+                },
+                "full_name": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "phone": {
+                    "type": "string"
+                },
+                "role": {
+                    "type": "string"
+                }
+            }
+        },
+        "github_com_Sam44556_ticket-booking_backend_internal_delivery_http_dto_auth.UserResponse": {
+            "type": "object",
+            "properties": {
+                "email": {
+                    "type": "string"
+                },
+                "full_name": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "phone": {
+                    "type": "string"
+                },
+                "role": {
+                    "type": "string"
+                }
+            }
+        },
+        "github_com_Sam44556_ticket-booking_backend_internal_delivery_http_dto_booking.BookingItemRequest": {
+            "type": "object",
+            "required": [
+                "quantity",
+                "ticket_type_id"
+            ],
+            "properties": {
+                "quantity": {
+                    "type": "integer"
+                },
+                "ticket_type_id": {
+                    "type": "string"
+                }
+            }
+        },
+        "github_com_Sam44556_ticket-booking_backend_internal_delivery_http_dto_booking.BookingItemResponse": {
+            "type": "object",
+            "properties": {
+                "id": {
+                    "type": "string"
+                },
+                "quantity": {
+                    "type": "integer"
+                },
+                "subtotal": {
+                    "type": "integer"
+                },
+                "ticket_name": {
+                    "type": "string"
+                },
+                "ticket_type_id": {
+                    "type": "string"
+                },
+                "unit_price": {
+                    "type": "integer"
+                }
+            }
+        },
+        "github_com_Sam44556_ticket-booking_backend_internal_delivery_http_dto_booking.BookingResponse": {
+            "type": "object",
+            "properties": {
+                "booking_reference": {
+                    "type": "string"
+                },
+                "buyer_email": {
+                    "type": "string"
+                },
+                "buyer_name": {
+                    "type": "string"
+                },
+                "buyer_phone": {
+                    "type": "string"
+                },
+                "created_at": {
+                    "type": "string"
+                },
+                "currency": {
+                    "type": "string"
+                },
+                "customer_user_id": {
+                    "type": "string"
+                },
+                "event_id": {
+                    "type": "string"
+                },
+                "expires_at": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "items": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_dto_booking.BookingItemResponse"
+                    }
+                },
+                "sales_channel": {
+                    "type": "string"
+                },
+                "status": {
+                    "type": "string"
+                },
+                "total_amount": {
+                    "type": "integer"
+                },
+                "updated_at": {
+                    "type": "string"
+                }
+            }
+        },
+        "github_com_Sam44556_ticket-booking_backend_internal_delivery_http_dto_booking.CreateBookingRequest": {
+            "type": "object",
+            "required": [
+                "buyer_email",
+                "buyer_name",
+                "buyer_phone",
+                "event_id",
+                "idempotency_key",
+                "items"
+            ],
+            "properties": {
+                "buyer_email": {
+                    "type": "string"
+                },
+                "buyer_name": {
+                    "type": "string",
+                    "maxLength": 100,
+                    "minLength": 2
+                },
+                "buyer_phone": {
+                    "type": "string",
+                    "maxLength": 20,
+                    "minLength": 7
+                },
+                "event_id": {
+                    "type": "string"
+                },
+                "idempotency_key": {
+                    "type": "string",
+                    "maxLength": 255,
+                    "minLength": 8
+                },
+                "items": {
+                    "type": "array",
+                    "minItems": 1,
+                    "items": {
+                        "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_dto_booking.BookingItemRequest"
+                    }
+                }
+            }
+        },
+        "github_com_Sam44556_ticket-booking_backend_internal_delivery_http_dto_checkin.CheckInResponse": {
+            "type": "object",
+            "properties": {
+                "checked_in_at": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "notes": {
+                    "type": "string"
+                },
+                "scanner_user_id": {
+                    "type": "string"
+                },
+                "ticket_id": {
+                    "type": "string"
+                }
+            }
+        },
+        "github_com_Sam44556_ticket-booking_backend_internal_delivery_http_dto_checkin.ScanTicketRequest": {
+            "type": "object",
+            "required": [
+                "qr_code"
+            ],
+            "properties": {
+                "notes": {
+                    "type": "string",
+                    "maxLength": 500
+                },
+                "qr_code": {
+                    "type": "string"
+                }
+            }
+        },
+        "github_com_Sam44556_ticket-booking_backend_internal_delivery_http_dto_event.CreateEventRequest": {
+            "type": "object",
+            "required": [
+                "category",
+                "description",
+                "ends_at",
+                "starts_at",
+                "title",
+                "venue_address",
+                "venue_name"
+            ],
+            "properties": {
+                "category": {
+                    "type": "string"
+                },
+                "description": {
+                    "type": "string",
+                    "maxLength": 5000
+                },
+                "ends_at": {
+                    "type": "string"
+                },
+                "event_image": {
+                    "type": "string"
+                },
+                "starts_at": {
+                    "type": "string"
+                },
+                "title": {
+                    "type": "string",
+                    "maxLength": 200,
+                    "minLength": 3
+                },
+                "venue_address": {
+                    "type": "string",
+                    "maxLength": 500,
+                    "minLength": 2
+                },
+                "venue_name": {
+                    "type": "string",
+                    "maxLength": 255,
+                    "minLength": 2
+                }
+            }
+        },
+        "github_com_Sam44556_ticket-booking_backend_internal_delivery_http_dto_event.EventResponse": {
+            "type": "object",
+            "properties": {
+                "category": {
+                    "type": "string"
+                },
+                "created_at": {
+                    "type": "string"
+                },
+                "description": {
+                    "type": "string"
+                },
+                "ends_at": {
+                    "type": "string"
+                },
+                "event_image": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "organizer_id": {
+                    "type": "string"
+                },
+                "starts_at": {
+                    "type": "string"
+                },
+                "status": {
+                    "type": "string"
+                },
+                "title": {
+                    "type": "string"
+                },
+                "updated_at": {
+                    "type": "string"
+                },
+                "venue_address": {
+                    "type": "string"
+                },
+                "venue_name": {
+                    "type": "string"
+                }
+            }
+        },
+        "github_com_Sam44556_ticket-booking_backend_internal_delivery_http_dto_event.UpdateEventRequest": {
+            "type": "object",
+            "required": [
+                "category",
+                "description",
+                "ends_at",
+                "starts_at",
+                "title",
+                "venue_address",
+                "venue_name"
+            ],
+            "properties": {
+                "category": {
+                    "type": "string"
+                },
+                "description": {
+                    "type": "string",
+                    "maxLength": 5000
+                },
+                "ends_at": {
+                    "type": "string"
+                },
+                "event_image": {
+                    "type": "string"
+                },
+                "starts_at": {
+                    "type": "string"
+                },
+                "title": {
+                    "type": "string",
+                    "maxLength": 200,
+                    "minLength": 3
+                },
+                "venue_address": {
+                    "type": "string",
+                    "maxLength": 500,
+                    "minLength": 2
+                },
+                "venue_name": {
+                    "type": "string",
+                    "maxLength": 255,
+                    "minLength": 2
+                }
+            }
+        },
+        "github_com_Sam44556_ticket-booking_backend_internal_delivery_http_dto_organizer.OrganizerResponse": {
+            "type": "object",
+            "properties": {
+                "address": {
+                    "type": "string"
+                },
+                "contact_email": {
+                    "type": "string"
+                },
+                "contact_phone": {
+                    "type": "string"
+                },
+                "created_at": {
+                    "type": "string"
+                },
+                "description": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "organization_name": {
+                    "type": "string"
+                },
+                "updated_at": {
+                    "type": "string"
+                },
+                "user_id": {
+                    "type": "string"
+                },
+                "verification_status": {
+                    "type": "string"
+                }
+            }
+        },
+        "github_com_Sam44556_ticket-booking_backend_internal_delivery_http_dto_organizer.RegisterOrganizerRequest": {
+            "type": "object",
+            "required": [
+                "contact_email",
+                "contact_phone",
+                "organization_name"
+            ],
+            "properties": {
+                "address": {
+                    "type": "string",
+                    "maxLength": 500
+                },
+                "contact_email": {
+                    "type": "string"
+                },
+                "contact_phone": {
+                    "type": "string",
+                    "maxLength": 20,
+                    "minLength": 7
+                },
+                "description": {
+                    "type": "string",
+                    "maxLength": 1000
+                },
+                "organization_name": {
+                    "type": "string",
+                    "maxLength": 150,
+                    "minLength": 2
+                }
+            }
+        },
+        "github_com_Sam44556_ticket-booking_backend_internal_delivery_http_dto_organizer.UpdateOrganizerRequest": {
+            "type": "object",
+            "required": [
+                "contact_email",
+                "contact_phone",
+                "organization_name"
+            ],
+            "properties": {
+                "address": {
+                    "type": "string",
+                    "maxLength": 500
+                },
+                "contact_email": {
+                    "type": "string"
+                },
+                "contact_phone": {
+                    "type": "string",
+                    "maxLength": 20,
+                    "minLength": 7
+                },
+                "description": {
+                    "type": "string",
+                    "maxLength": 1000
+                },
+                "organization_name": {
+                    "type": "string",
+                    "maxLength": 150,
+                    "minLength": 2
+                }
+            }
+        },
+        "github_com_Sam44556_ticket-booking_backend_internal_delivery_http_dto_payment.CreatePaymentRequest": {
+            "type": "object",
+            "required": [
+                "booking_id",
+                "idempotency_key",
+                "method"
+            ],
+            "properties": {
+                "booking_id": {
+                    "type": "string"
+                },
+                "idempotency_key": {
+                    "type": "string",
+                    "maxLength": 255,
+                    "minLength": 8
+                },
+                "method": {
+                    "type": "string",
+                    "enum": [
+                        "online",
+                        "cash"
+                    ]
+                }
+            }
+        },
+        "github_com_Sam44556_ticket-booking_backend_internal_delivery_http_dto_payment.PaymentResponse": {
+            "type": "object",
+            "properties": {
+                "amount": {
+                    "type": "integer"
+                },
+                "booking_id": {
+                    "type": "string"
+                },
+                "created_at": {
+                    "type": "string"
+                },
+                "currency": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "method": {
+                    "type": "string"
+                },
+                "processed_at": {
+                    "type": "string"
+                },
+                "provider_reference": {
+                    "type": "string"
+                },
+                "status": {
+                    "type": "string"
+                },
+                "updated_at": {
+                    "type": "string"
+                }
+            }
+        },
+        "github_com_Sam44556_ticket-booking_backend_internal_delivery_http_dto_payout.PayoutResponse": {
+            "type": "object",
+            "properties": {
+                "admin_note": {
+                    "type": "string"
+                },
+                "amount": {
+                    "type": "integer"
+                },
+                "balance_id": {
+                    "type": "string"
+                },
+                "created_at": {
+                    "type": "string"
+                },
+                "currency": {
+                    "type": "string"
+                },
+                "destination_details": {
+                    "type": "object",
+                    "additionalProperties": {}
+                },
+                "external_reference": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "method": {
+                    "type": "string"
+                },
+                "organizer_id": {
+                    "type": "string"
+                },
+                "payout_reference": {
+                    "type": "string"
+                },
+                "requested_by": {
+                    "type": "string"
+                },
+                "reviewed_by": {
+                    "type": "string"
+                },
+                "status": {
+                    "type": "string"
+                },
+                "updated_at": {
+                    "type": "string"
+                }
+            }
+        },
+        "github_com_Sam44556_ticket-booking_backend_internal_delivery_http_dto_payout.RequestPayoutRequest": {
+            "type": "object",
+            "required": [
+                "amount",
+                "currency",
+                "destination_details",
+                "method"
+            ],
+            "properties": {
+                "amount": {
+                    "type": "integer"
+                },
+                "currency": {
+                    "type": "string"
+                },
+                "destination_details": {
+                    "type": "object",
+                    "additionalProperties": {}
+                },
+                "method": {
+                    "type": "string",
+                    "enum": [
+                        "bank_transfer",
+                        "mobile_money",
+                        "other"
+                    ]
+                }
+            }
+        },
+        "github_com_Sam44556_ticket-booking_backend_internal_delivery_http_dto_pos.AssignStaffRequest": {
+            "type": "object",
+            "required": [
+                "role",
+                "user_id"
+            ],
+            "properties": {
+                "role": {
+                    "type": "string",
+                    "enum": [
+                        "pos_operator",
+                        "scanner"
+                    ]
+                },
+                "user_id": {
+                    "type": "string"
+                }
+            }
+        },
+        "github_com_Sam44556_ticket-booking_backend_internal_delivery_http_dto_pos.CashSaleItemRequest": {
+            "type": "object",
+            "required": [
+                "quantity",
+                "ticket_type_id"
+            ],
+            "properties": {
+                "quantity": {
+                    "type": "integer"
+                },
+                "ticket_type_id": {
+                    "type": "string"
+                }
+            }
+        },
+        "github_com_Sam44556_ticket-booking_backend_internal_delivery_http_dto_pos.CashSaleRequest": {
+            "type": "object",
+            "required": [
+                "buyer_email",
+                "buyer_name",
+                "buyer_phone",
+                "event_id",
+                "idempotency_key",
+                "items"
+            ],
+            "properties": {
+                "buyer_email": {
+                    "type": "string"
+                },
+                "buyer_name": {
+                    "type": "string",
+                    "maxLength": 100,
+                    "minLength": 2
+                },
+                "buyer_phone": {
+                    "type": "string",
+                    "maxLength": 20,
+                    "minLength": 7
+                },
+                "event_id": {
+                    "type": "string"
+                },
+                "idempotency_key": {
+                    "type": "string",
+                    "maxLength": 255,
+                    "minLength": 8
+                },
+                "items": {
+                    "type": "array",
+                    "minItems": 1,
+                    "items": {
+                        "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_dto_pos.CashSaleItemRequest"
+                    }
+                }
+            }
+        },
+        "github_com_Sam44556_ticket-booking_backend_internal_delivery_http_dto_pos.CashSaleResponse": {
+            "type": "object",
+            "properties": {
+                "booking_id": {
+                    "type": "string"
+                },
+                "booking_reference": {
+                    "type": "string"
+                },
+                "currency": {
+                    "type": "string"
+                },
+                "payment_id": {
+                    "type": "string"
+                },
+                "payment_reference": {
+                    "type": "string"
+                },
+                "tickets": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "total_amount": {
+                    "type": "integer"
+                }
+            }
+        },
+        "github_com_Sam44556_ticket-booking_backend_internal_delivery_http_dto_pos.StaffResponse": {
+            "type": "object",
+            "properties": {
+                "assigned_by": {
+                    "type": "string"
+                },
+                "created_at": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "organizer_id": {
+                    "type": "string"
+                },
+                "role": {
+                    "type": "string"
+                },
+                "user_id": {
+                    "type": "string"
+                }
+            }
+        },
+        "github_com_Sam44556_ticket-booking_backend_internal_delivery_http_dto_pos.UpdateStaffRoleRequest": {
+            "type": "object",
+            "required": [
+                "role"
+            ],
+            "properties": {
+                "role": {
+                    "type": "string",
+                    "enum": [
+                        "pos_operator",
+                        "scanner"
+                    ]
+                }
+            }
+        },
+        "github_com_Sam44556_ticket-booking_backend_internal_delivery_http_dto_ticket.CreateTicketTypeRequest": {
+            "type": "object",
+            "required": [
+                "currency",
+                "max_per_order",
+                "name",
+                "price",
+                "quantity_total"
+            ],
+            "properties": {
+                "currency": {
+                    "type": "string"
+                },
+                "description": {
+                    "type": "string",
+                    "maxLength": 1000
+                },
+                "max_per_order": {
+                    "type": "integer"
+                },
+                "name": {
+                    "type": "string",
+                    "maxLength": 100,
+                    "minLength": 2
+                },
+                "price": {
+                    "type": "integer",
+                    "minimum": 0
+                },
+                "quantity_total": {
+                    "type": "integer"
+                },
+                "sales_ends_at": {
+                    "type": "string"
+                },
+                "sales_starts_at": {
+                    "type": "string"
+                }
+            }
+        },
+        "github_com_Sam44556_ticket-booking_backend_internal_delivery_http_dto_ticket.TicketTypeResponse": {
+            "type": "object",
+            "properties": {
+                "available": {
+                    "type": "integer"
+                },
+                "currency": {
+                    "type": "string"
+                },
+                "description": {
+                    "type": "string"
+                },
+                "event_id": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "is_active": {
+                    "type": "boolean"
+                },
+                "max_per_order": {
+                    "type": "integer"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "price": {
+                    "type": "integer"
+                },
+                "quantity_reserved": {
+                    "type": "integer"
+                },
+                "quantity_sold": {
+                    "type": "integer"
+                },
+                "quantity_total": {
+                    "type": "integer"
+                },
+                "sales_ends_at": {
+                    "type": "string"
+                },
+                "sales_starts_at": {
+                    "type": "string"
+                }
+            }
+        },
+        "github_com_Sam44556_ticket-booking_backend_internal_delivery_http_dto_ticket.UpdateTicketTypeRequest": {
+            "type": "object",
+            "required": [
+                "currency",
+                "max_per_order",
+                "name",
+                "price",
+                "quantity_total"
+            ],
+            "properties": {
+                "currency": {
+                    "type": "string"
+                },
+                "description": {
+                    "type": "string",
+                    "maxLength": 1000
+                },
+                "is_active": {
+                    "type": "boolean"
+                },
+                "max_per_order": {
+                    "type": "integer"
+                },
+                "name": {
+                    "type": "string",
+                    "maxLength": 100,
+                    "minLength": 2
+                },
+                "price": {
+                    "type": "integer",
+                    "minimum": 0
+                },
+                "quantity_total": {
+                    "type": "integer"
+                },
+                "sales_ends_at": {
+                    "type": "string"
+                },
+                "sales_starts_at": {
+                    "type": "string"
+                }
+            }
+        },
+        "github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorDetail": {
+            "type": "object",
+            "properties": {
+                "code": {
+                    "type": "string"
+                },
+                "details": {},
+                "message": {
+                    "type": "string"
+                }
+            }
+        },
+        "github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse": {
+            "type": "object",
+            "properties": {
+                "error": {
+                    "$ref": "#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorDetail"
+                },
+                "success": {
+                    "type": "boolean"
+                }
+            }
+        },
+        "github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.SuccessResponse": {
+            "type": "object",
+            "properties": {
+                "data": {},
+                "message": {
+                    "type": "string"
+                },
+                "success": {
+                    "type": "boolean"
+                }
+            }
+        }
+    },
+    "securityDefinitions": {
+        "BearerAuth": {
+            "description": "Enter your JWT token with the Bearer prefix. Example: Bearer eyJhbGciOi...",
+            "type": "apiKey",
+            "name": "Authorization",
+            "in": "header"
+        }
+    }
+}

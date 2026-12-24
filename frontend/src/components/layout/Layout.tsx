@@ -1,17 +1,16 @@
-import { ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { Navbar } from './Navbar';
 
 interface LayoutProps {
   children: ReactNode;
+  mainClassName?: string;
 }
 
-export function Layout({ children }: LayoutProps) {
+export function Layout({ children, mainClassName = '' }: LayoutProps) {
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="app-shell">
       <Navbar />
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        {children}
-      </main>
+      <main className={`site-main ${mainClassName}`.trim()}>{children}</main>
     </div>
   );
 }

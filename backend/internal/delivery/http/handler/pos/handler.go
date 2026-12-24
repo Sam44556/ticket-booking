@@ -277,8 +277,8 @@ func (h *Handler) RemoveStaff(c *gin.Context) {
 // @Accept       json
 // @Produce      json
 // @Security     BearerAuth
-// @Param        request body posdto.SellTicketsRequest true "Ticket sale details"
-// @Success      201 {object} response.SuccessResponse{data=posdto.SaleResponse} "Tickets sold successfully"
+// @Param        request body posdto.CashSaleRequest true "Ticket sale details"
+// @Success      201 {object} response.SuccessResponse{data=posdto.CashSaleResponse} "Tickets sold successfully"
 // @Failure      400 {object} response.ErrorResponse "Invalid request data or insufficient tickets"
 // @Failure      401 {object} response.ErrorResponse "Authentication required"
 // @Failure      403 {object} response.ErrorResponse "Only POS staff can sell tickets"

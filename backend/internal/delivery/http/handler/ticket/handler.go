@@ -11,27 +11,63 @@ import (
 )
 
 type Handler struct {
-	create *ticket.CreateUseCase
-	get    *ticket.GetUseCase
-	list   *ticket.ListUseCase
-	update *ticket.UpdateUseCase
-	delete *ticket.DeleteUseCase
+	create      *ticket.CreateUseCase
+	get         *ticket.GetUseCase
+	list        *ticket.ListUseCase
+	listBooking *ticket.ListBookingTicketsUseCase
+	update      *ticket.UpdateUseCase
+	delete      *ticket.DeleteUseCase
 }
 
 func NewHandler(
 	create *ticket.CreateUseCase,
 	get *ticket.GetUseCase,
 	list *ticket.ListUseCase,
+	listBooking *ticket.ListBookingTicketsUseCase,
 	update *ticket.UpdateUseCase,
 	delete *ticket.DeleteUseCase,
 ) *Handler {
 	return &Handler{
-		create: create,
-		get:    get,
-		list:   list,
-		update: update,
-		delete: delete,
+		create:      create,
+		get:         get,
+		list:        list,
+		listBooking: listBooking,
+		update:      update,
+		delete:      delete,
 	}
+}
+
+func (h *Handler) ListBookingTickets(c *gin.Context) {
+	userID, ok := middleware.GetUserID(c)
+	if !ok {
+		response.Unauthorized(c, "Authentication required")
+		return
+	}
+	bookingID := c.Param("id")
+	tickets, err := h.listBooking.Execute(c.Request.Context(), bookingID, userID)
+	if err != nil {
+		if err == ticket.ErrBookingTicketsNotFound {
+			response.NotFound(c, "Booking tickets not found")
+			return
+		}
+		response.InternalServerError(c)
+		return
+	}
+
+	items := make([]ticketdto.IssuedTicketResponse, 0, len(tickets))
+	for _, issued := range tickets {
+		items = append(items, ticketdto.IssuedTicketResponse{
+			ID:            issued.ID,
+			BookingID:     issued.BookingID,
+			BookingItemID: issued.BookingItemID,
+			EventID:       issued.EventID,
+			TicketTypeID:  issued.TicketTypeID,
+			QRCode:        issued.QRCode,
+			Status:        issued.Status,
+			IssuedAt:      issued.IssuedAt,
+		})
+	}
+	response.OK(c, "Booking tickets retrieved successfully", items)
 }
 
 // Create godoc
@@ -58,6 +94,9 @@ func (h *Handler) Create(c *gin.Context) {
 
 	eventID := c.Param("eventId")
 	if eventID == "" {
+		eventID = c.Param("id")
+	}
+	if eventID == "" {
 		response.Fail(c, http.StatusBadRequest, "ERROR", "Event ID required")
 		return
 	}
@@ -69,9 +108,9 @@ func (h *Handler) Create(c *gin.Context) {
 	}
 
 	input := ticket.CreateInput{
-		UserID:        userID,
-		EventID:       eventID,
-		Name:          req.Name,		Description:   req.Description,
+		UserID:  userID,
+		EventID: eventID,
+		Name:    req.Name, Description: req.Description,
 		Price:         req.Price,
 		QuantityTotal: req.QuantityTotal,
 		MaxPerOrder:   req.MaxPerOrder,
@@ -102,9 +141,9 @@ func (h *Handler) Create(c *gin.Context) {
 	}
 
 	res := ticketdto.TicketTypeResponse{
-		ID:               newTicket.ID,
-		EventID:          newTicket.EventID,
-		Name:             newTicket.Name,		Description:      newTicket.Description,
+		ID:      newTicket.ID,
+		EventID: newTicket.EventID,
+		Name:    newTicket.Name, Description: newTicket.Description,
 		Price:            newTicket.Price,
 		QuantityTotal:    newTicket.QuantityTotal,
 		QuantitySold:     newTicket.QuantitySold,
@@ -112,7 +151,7 @@ func (h *Handler) Create(c *gin.Context) {
 		MaxPerOrder:      newTicket.MaxPerOrder,
 		SalesStartsAt:    newTicket.SalesStartsAt,
 		SalesEndsAt:      newTicket.SalesEndsAt,
-		IsActive:         newTicket.IsActive,	}
+		IsActive:         newTicket.IsActive}
 
 	response.Created(c, "Operation successful", res)
 }
@@ -133,8 +172,7 @@ func (h *Handler) Create(c *gin.Context) {
 func (h *Handler) Get(c *gin.Context) {
 	userID, ok := middleware.GetUserID(c)
 	if !ok {
-		response.Unauthorized(c, "Authentication required")
-		return
+		userID = ""
 	}
 
 	ticketTypeID := c.Param("id")
@@ -166,9 +204,9 @@ func (h *Handler) Get(c *gin.Context) {
 	}
 
 	res := ticketdto.TicketTypeResponse{
-		ID:               ticketType.ID,
-		EventID:          ticketType.EventID,
-		Name:             ticketType.Name,		Description:      ticketType.Description,
+		ID:      ticketType.ID,
+		EventID: ticketType.EventID,
+		Name:    ticketType.Name, Description: ticketType.Description,
 		Price:            ticketType.Price,
 		QuantityTotal:    ticketType.QuantityTotal,
 		QuantitySold:     ticketType.QuantitySold,
@@ -176,7 +214,7 @@ func (h *Handler) Get(c *gin.Context) {
 		MaxPerOrder:      ticketType.MaxPerOrder,
 		SalesStartsAt:    ticketType.SalesStartsAt,
 		SalesEndsAt:      ticketType.SalesEndsAt,
-		IsActive:         ticketType.IsActive,	}
+		IsActive:         ticketType.IsActive}
 
 	response.OK(c, "Operation successful", res)
 }
@@ -196,11 +234,13 @@ func (h *Handler) Get(c *gin.Context) {
 func (h *Handler) List(c *gin.Context) {
 	userID, ok := middleware.GetUserID(c)
 	if !ok {
-		response.Unauthorized(c, "Authentication required")
-		return
+		userID = ""
 	}
 
 	eventID := c.Param("eventId")
+	if eventID == "" {
+		eventID = c.Param("id")
+	}
 	if eventID == "" {
 		response.Fail(c, http.StatusBadRequest, "ERROR", "Event ID required")
 		return
@@ -231,9 +271,9 @@ func (h *Handler) List(c *gin.Context) {
 	var items []ticketdto.TicketTypeResponse
 	for _, t := range tickets {
 		items = append(items, ticketdto.TicketTypeResponse{
-			ID:               t.ID,
-			EventID:          t.EventID,
-			Name:             t.Name,			Description:      t.Description,
+			ID:      t.ID,
+			EventID: t.EventID,
+			Name:    t.Name, Description: t.Description,
 			Price:            t.Price,
 			QuantityTotal:    t.QuantityTotal,
 			QuantitySold:     t.QuantitySold,
@@ -241,7 +281,7 @@ func (h *Handler) List(c *gin.Context) {
 			MaxPerOrder:      t.MaxPerOrder,
 			SalesStartsAt:    t.SalesStartsAt,
 			SalesEndsAt:      t.SalesEndsAt,
-			IsActive:         t.IsActive,		})
+			IsActive:         t.IsActive})
 	}
 
 	response.OK(c, "Operation successful", items)
@@ -283,9 +323,9 @@ func (h *Handler) Update(c *gin.Context) {
 	}
 
 	input := ticket.UpdateInput{
-		UserID:        userID,
-		TicketTypeID:  ticketTypeID,
-		Name:          req.Name,		Description:   req.Description,
+		UserID:       userID,
+		TicketTypeID: ticketTypeID,
+		Name:         req.Name, Description: req.Description,
 		Price:         req.Price,
 		QuantityTotal: req.QuantityTotal,
 		MaxPerOrder:   req.MaxPerOrder,
@@ -317,9 +357,9 @@ func (h *Handler) Update(c *gin.Context) {
 	}
 
 	res := ticketdto.TicketTypeResponse{
-		ID:               updatedTicket.ID,
-		EventID:          updatedTicket.EventID,
-		Name:             updatedTicket.Name,		Description:      updatedTicket.Description,
+		ID:      updatedTicket.ID,
+		EventID: updatedTicket.EventID,
+		Name:    updatedTicket.Name, Description: updatedTicket.Description,
 		Price:            updatedTicket.Price,
 		QuantityTotal:    updatedTicket.QuantityTotal,
 		QuantitySold:     updatedTicket.QuantitySold,
@@ -327,7 +367,7 @@ func (h *Handler) Update(c *gin.Context) {
 		MaxPerOrder:      updatedTicket.MaxPerOrder,
 		SalesStartsAt:    updatedTicket.SalesStartsAt,
 		SalesEndsAt:      updatedTicket.SalesEndsAt,
-		IsActive:         updatedTicket.IsActive,	}
+		IsActive:         updatedTicket.IsActive}
 
 	response.OK(c, "Operation successful", res)
 }
@@ -387,5 +427,3 @@ func (h *Handler) Delete(c *gin.Context) {
 
 	response.NoContent(c)
 }
-
-

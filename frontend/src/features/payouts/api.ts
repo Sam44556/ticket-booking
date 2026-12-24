@@ -1,5 +1,5 @@
 import api from '../../lib/axios';
-import { Payout, RequestPayoutRequest } from '../../types/api';
+import type { Payout, RequestPayoutRequest } from '../../types/api';
 
 export const payoutsApi = {
   requestPayout: async (data: RequestPayoutRequest): Promise<Payout> => {

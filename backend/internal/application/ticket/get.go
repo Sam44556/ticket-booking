@@ -32,6 +32,26 @@ func (uc *GetUseCase) Execute(
 	userID string,
 	ticketTypeID string,
 ) (*ticketdomain.TicketType, error) {
+	if userID == "" {
+		ticketType, err := uc.tickets.GetByID(ctx, ticketTypeID)
+		if err != nil {
+			if errors.Is(err, ticketdomain.ErrTicketTypeNotFound) {
+				return nil, ErrTicketTypeNotFound
+			}
+			return nil, err
+		}
+		event, err := uc.events.GetPublishedByID(ctx, ticketType.EventID)
+		if errors.Is(err, eventdomain.ErrEventNotFound) {
+			return nil, ErrEventNotFound
+		}
+		if err != nil {
+			return nil, err
+		}
+		if !event.IsPublished() {
+			return nil, ErrTicketTypeNotFound
+		}
+		return ticketType, nil
+	}
 
 	// 1. Check organizer.
 	org, err := getApprovedOrganizer(ctx, uc.organizers, userID)

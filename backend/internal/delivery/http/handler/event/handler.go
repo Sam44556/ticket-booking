@@ -131,8 +131,7 @@ func (h *Handler) Create(c *gin.Context) {
 func (h *Handler) Get(c *gin.Context) {
 	userID, ok := middleware.GetUserID(c)
 	if !ok {
-		response.Unauthorized(c, "Authentication required")
-		return
+		userID = ""
 	}
 
 	eventID := c.Param("id")
@@ -182,8 +181,7 @@ func (h *Handler) Get(c *gin.Context) {
 func (h *Handler) List(c *gin.Context) {
 	userID, ok := middleware.GetUserID(c)
 	if !ok {
-		response.Unauthorized(c, "Authentication required")
-		return
+		userID = ""
 	}
 
 	events, err := h.list.Execute(c.Request.Context(), userID)

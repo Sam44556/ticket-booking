@@ -1,15 +1,19 @@
-import { Link, useNavigate } from 'react-router-dom';
-import { LogOut, User, Ticket } from 'lucide-react';
+import { useState } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { ArrowRight, LogOut, Menu, Ticket, User, X } from 'lucide-react';
 import { useAuthStore } from '../../store/authStore';
-import { Button } from '../ui/Button';
 
 export function Navbar() {
   const { user, isAuthenticated, clearAuth } = useAuthStore();
   const navigate = useNavigate();
+  const location = useLocation();
+  const [menuOpen, setMenuOpen] = useState(false);
+  const isHome = location.pathname === '/';
 
   const handleLogout = () => {
     clearAuth();
-    navigate('/login');
+    navigate('/');
+    setMenuOpen(false);
   };
 
   const getDashboardLink = () => {
@@ -29,60 +33,42 @@ export function Navbar() {
     }
   };
 
-  return (
-    <nav className="bg-white shadow-sm border-b">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex justify-between h-16">
-          <div className="flex items-center">
-            <Link to="/" className="flex items-center space-x-2">
-              <Ticket className="h-8 w-8 text-blue-600" />
-              <span className="text-xl font-bold text-gray-900">TicketHub</span>
-            </Link>
-            
-            <div className="hidden md:flex ml-10 space-x-4">
-              <Link
-                to="/events"
-                className="px-3 py-2 rounded-md text-sm font-medium text-gray-700 hover:bg-gray-100"
-              >
-                Events
-              </Link>
-              {isAuthenticated && (
-                <Link
-                  to={getDashboardLink()}
-                  className="px-3 py-2 rounded-md text-sm font-medium text-gray-700 hover:bg-gray-100"
-                >
-                  Dashboard
-                </Link>
-              )}
-            </div>
-          </div>
+  const closeMenu = () => setMenuOpen(false);
 
-          <div className="flex items-center space-x-4">
-            {isAuthenticated && user ? (
-              <>
-                <div className="flex items-center space-x-2">
-                  <User className="h-5 w-5 text-gray-500" />
-                  <span className="text-sm font-medium text-gray-700">{user.fullName}</span>
-                  <span className="text-xs text-gray-500 capitalize">({user.role})</span>
-                </div>
-                <Button variant="ghost" size="sm" onClick={handleLogout}>
-                  <LogOut className="h-4 w-4 mr-2" />
-                  Logout
-                </Button>
-              </>
-            ) : (
-              <>
-                <Link to="/login">
-                  <Button variant="ghost" size="sm">Login</Button>
-                </Link>
-                <Link to="/register">
-                  <Button variant="primary" size="sm">Register</Button>
-                </Link>
-              </>
-            )}
-          </div>
+  return (
+    <header className={`site-nav${isHome ? ' site-nav-hero' : ''}`}>
+      <div className="nav-inner">
+        <Link to="/" className="brand" aria-label="Evently home" onClick={closeMenu}>
+          <span className="brand-mark"><Ticket size={19} strokeWidth={2.5} /></span>
+          <span>event<span className="brand-accent">ly</span></span>
+        </Link>
+        <nav className={`nav-links${menuOpen ? ' nav-links-open' : ''}`} aria-label="Main navigation">
+          <Link to="/" className={isHome ? 'nav-link nav-link-active' : 'nav-link'} onClick={closeMenu}>Home</Link>
+          <Link to="/events" className={location.pathname.startsWith('/events') ? 'nav-link nav-link-active' : 'nav-link'} onClick={closeMenu}>Events</Link>
+          <Link to="/events" className="nav-link" onClick={closeMenu}>Categories</Link>
+          <Link to="/events" className="nav-link nav-location" onClick={closeMenu}>Explore</Link>
+          {isAuthenticated && <Link to={getDashboardLink()} className="nav-link nav-dashboard" onClick={closeMenu}>Dashboard</Link>}
+        </nav>
+        <div className="nav-actions">
+          {isAuthenticated && user ? (
+            <>
+              <Link className="nav-user" to={getDashboardLink()} title={`${user.fullName} dashboard`}>
+                <span className="nav-avatar"><User size={16} /></span>
+                <span className="nav-user-name">{user.fullName}</span>
+              </Link>
+              <button type="button" className="button button-outline nav-logout" onClick={handleLogout}><LogOut size={15} /> Sign out</button>
+            </>
+          ) : (
+            <>
+              <Link to="/login" className="nav-login">Log in</Link>
+              <Link to="/register" className="button button-primary nav-register">Sign up <ArrowRight size={15} /></Link>
+            </>
+          )}
         </div>
+        <button type="button" className="mobile-nav-toggle" aria-label={menuOpen ? 'Close menu' : 'Open menu'} aria-expanded={menuOpen} onClick={() => setMenuOpen((open) => !open)}>
+          {menuOpen ? <X size={21} /> : <Menu size={21} />}
+        </button>
       </div>
-    </nav>
+    </header>
   );
 }

@@ -9,8 +9,10 @@ const eventSchema = z.object({
   name: z.string().min(3, 'Name must be at least 3 characters'),
   description: z.string().min(10, 'Description must be at least 10 characters'),
   venue: z.string().min(3, 'Venue is required'),
-  startDate: z.string(),
-  endDate: z.string(),
+  venueAddress: z.string().min(3, 'Please enter a city or address'),
+  category: z.string().min(2, 'Choose an event category'),
+  startDate: z.string().min(1, 'Choose a start date and time'),
+  endDate: z.string().min(1, 'Choose an end date and time'),
   imageUrl: z.string().url().optional().or(z.literal('')),
 });
 
@@ -75,6 +77,27 @@ export function CreateEventForm({ onSuccess }: CreateEventFormProps) {
         error={errors.venue?.message}
         {...register('venue')}
       />
+
+      <div className="grid grid-cols-2 gap-4">
+        <Input
+          label="City or address"
+          placeholder="Addis Ababa, Ethiopia"
+          error={errors.venueAddress?.message}
+          {...register('venueAddress')}
+        />
+        <div>
+          <label className="block text-sm font-medium text-gray-700 mb-1" htmlFor="event-category">Category</label>
+          <select id="event-category" className="form-control" {...register('category')}>
+            <option value="">Select a category</option>
+            <option value="concert">Music</option>
+            <option value="conference">Business &amp; technology</option>
+            <option value="workshop">Workshop</option>
+            <option value="sports">Sports</option>
+            <option value="other">Arts, culture &amp; more</option>
+          </select>
+          {errors.category && <p className="mt-1 text-sm text-red-600">{errors.category.message}</p>}
+        </div>
+      </div>
 
       <div className="grid grid-cols-2 gap-4">
         <Input

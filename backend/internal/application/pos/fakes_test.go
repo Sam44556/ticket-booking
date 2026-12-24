@@ -66,6 +66,12 @@ func (f *fakeEvents) GetByID(_ context.Context, id string) (*eventdomain.Event, 
 func (f *fakeEvents) GetByOrganizerID(context.Context, string) ([]*eventdomain.Event, error) {
 	return nil, nil
 }
+func (f *fakeEvents) GetPublished(context.Context) ([]*eventdomain.Event, error) {
+	return nil, nil
+}
+func (f *fakeEvents) GetPublishedByID(ctx context.Context, id string) (*eventdomain.Event, error) {
+	return f.GetByID(ctx, id)
+}
 func (f *fakeEvents) Update(context.Context, *eventdomain.Event) error { return nil }
 func (f *fakeEvents) Delete(context.Context, string) error             { return nil }
 

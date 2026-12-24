@@ -12,11 +12,12 @@ import { OrganizerDashboard } from '../features/organizer/OrganizerDashboard';
 import { POSDashboard } from '../features/pos/POSDashboard';
 import { ScannerDashboard } from '../features/checkin/ScannerDashboard';
 import { AdminDashboard } from '../features/admin/AdminDashboard';
+import { Layout } from '../components/layout/Layout';
 
 export const router = createBrowserRouter([
   {
     path: '/',
-    element: <HomePage />,
+    element: <Layout mainClassName="home-main"><HomePage /></Layout>,
   },
   {
     path: '/login',

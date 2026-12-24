@@ -1,193 +1,161 @@
-import { useState } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
-import { Calendar, MapPin, Clock } from 'lucide-react';
+import { useMemo, useState } from 'react';
+import type { FormEvent } from 'react';
+import { useNavigate, useParams } from 'react-router-dom';
+import { ArrowLeft, CalendarDays, Check, Clock3, MapPin, Minus, Plus, ShieldCheck, Ticket } from 'lucide-react';
 import { useEvent, useEventTickets } from './hooks';
 import { useCreateBooking } from '../bookings/hooks';
 import { Layout } from '../../components/layout/Layout';
-import { Card, CardContent, CardHeader, CardTitle } from '../../components/ui/Card';
 import { Button } from '../../components/ui/Button';
 import { LoadingSpinner } from '../../components/shared/LoadingSpinner';
 import { ErrorMessage } from '../../components/shared/ErrorMessage';
 import { formatDate, formatDateTime, formatCurrency } from '../../utils/format';
 import { useAuthStore } from '../../store/authStore';
 
+const eventFallback = 'https://images.unsplash.com/photo-1506157786151-b8491531f063?auto=format&fit=crop&w=1800&q=90';
+
 export function EventDetailPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const { isAuthenticated } = useAuthStore();
-  
-  const { data: event, isLoading: eventLoading, error: eventError } = useEvent(id!);
-  const { data: tickets, isLoading: ticketsLoading } = useEventTickets(id!);
-  const { mutate: createBooking, isPending: isBooking } = useCreateBooking();
-
+  const { user, isAuthenticated } = useAuthStore();
+  const { data: event, isLoading: eventLoading, error: eventError } = useEvent(id ?? '');
+  const { data: tickets, isLoading: ticketsLoading } = useEventTickets(id ?? '');
+  const { mutate: createBooking, isPending: isBooking, error: bookingError } = useCreateBooking();
   const [selectedTickets, setSelectedTickets] = useState<Record<string, number>>({});
+  const [buyer, setBuyer] = useState({ name: '', email: '', phone: '' });
+
+  const buyerDetails = {
+    name: buyer.name || user?.fullName || '',
+    email: buyer.email || user?.email || '',
+    phone: buyer.phone || user?.phone || '',
+  };
+
+  const totalTickets = Object.values(selectedTickets).reduce((sum, quantity) => sum + quantity, 0);
+  const totalPrice = useMemo(
+    () => (tickets ?? []).reduce((total, ticket) => total + ticket.priceInCents * (selectedTickets[ticket.id] ?? 0), 0),
+    [selectedTickets, tickets]
+  );
 
   if (eventLoading || ticketsLoading) return <Layout><LoadingSpinner /></Layout>;
-  if (eventError || !event) return <Layout><ErrorMessage message="Event not found" /></Layout>;
+  if (eventError || !event) return <Layout><ErrorMessage message="This event isn’t available right now." /></Layout>;
 
-  const handleQuantityChange = (ticketId: string, quantity: number) => {
-    if (quantity <= 0) {
-      const { [ticketId]: _, ...rest } = selectedTickets;
-      setSelectedTickets(rest);
-    } else {
-      setSelectedTickets({ ...selectedTickets, [ticketId]: quantity });
-    }
+  const changeQuantity = (ticketId: string, quantity: number, available: number) => {
+    setSelectedTickets((current) => {
+      const next = { ...current };
+      if (quantity <= 0) delete next[ticketId];
+      else next[ticketId] = Math.min(quantity, available);
+      return next;
+    });
   };
 
-  const calculateTotal = () => {
-    if (!tickets) return 0;
-    return tickets.reduce((total, ticket) => {
-      const quantity = selectedTickets[ticket.id] || 0;
-      return total + ticket.priceInCents * quantity;
-    }, 0);
-  };
-
-  const handleBooking = () => {
+  const handleBooking = (submitEvent: FormEvent<HTMLFormElement>) => {
+    submitEvent.preventDefault();
     if (!isAuthenticated) {
-      navigate('/login');
+      navigate('/login', { state: { from: `/events/${event.id}` } });
       return;
     }
 
-    const items = Object.entries(selectedTickets).map(([ticketTypeId, quantity]) => ({
-      ticketTypeId,
-      quantity,
-    }));
-
-    if (items.length === 0) return;
+    const items = Object.entries(selectedTickets).map(([ticketTypeId, quantity]) => ({ ticketTypeId, quantity }));
+    if (!items.length || !buyerDetails.name.trim() || !buyerDetails.email.trim() || !buyerDetails.phone.trim()) return;
 
     createBooking(
-      { eventId: event.id, items },
       {
-        onSuccess: (booking) => {
-          navigate(`/bookings/${booking.id}`);
-        },
-      }
+        eventId: event.id,
+        buyerName: buyerDetails.name.trim(),
+        buyerEmail: buyerDetails.email.trim(),
+        buyerPhone: buyerDetails.phone.trim(),
+        idempotencyKey: crypto.randomUUID(),
+        items,
+      },
+      { onSuccess: (booking) => navigate(`/bookings/${booking.id}`) }
     );
   };
 
-  const totalTickets = Object.values(selectedTickets).reduce((a, b) => a + b, 0);
+  const availableTickets = (tickets ?? []).filter((ticket) => ticket.quantity - ticket.quantitySold > 0);
 
   return (
     <Layout>
-      <div className="max-w-4xl mx-auto space-y-6">
-        <Card>
-          {event.imageUrl && (
-            <img
-              src={event.imageUrl}
-              alt={event.name}
-              className="w-full h-64 object-cover rounded-t-lg"
-            />
-          )}
-          <CardHeader>
-            <div className="flex justify-between items-start">
-              <CardTitle>{event.name}</CardTitle>
-              <span
-                className={`px-3 py-1 text-sm font-semibold rounded-full ${
-                  event.status === 'published'
-                    ? 'bg-green-100 text-green-800'
-                    : event.status === 'cancelled'
-                    ? 'bg-red-100 text-red-800'
-                    : 'bg-gray-100 text-gray-800'
-                }`}
-              >
-                {event.status}
-              </span>
+      <div className="event-detail-page">
+        <button type="button" className="back-link" onClick={() => navigate(-1)}><ArrowLeft size={17} /> Back to events</button>
+        <div className="event-detail-hero">
+          <img src={event.imageUrl || eventFallback} alt="" />
+          <div className="event-detail-image-shade" />
+          <div className="event-detail-hero-copy">
+            <span className="event-category event-category-large">{event.category || 'Live event'}</span>
+            <h1>{event.name}</h1>
+            <div className="event-detail-hero-meta">
+              <span><CalendarDays size={16} />{formatDate(event.startDate)}</span>
+              <span><MapPin size={16} />{event.venue}</span>
             </div>
-          </CardHeader>
-          <CardContent>
-            <div className="space-y-4">
-              <p className="text-gray-700">{event.description}</p>
-              
-              <div className="space-y-2">
-                <div className="flex items-center text-gray-600">
-                  <Calendar className="h-5 w-5 mr-3" />
-                  <span>
-                    {formatDate(event.startDate)} - {formatDate(event.endDate)}
-                  </span>
-                </div>
-                <div className="flex items-center text-gray-600">
-                  <Clock className="h-5 w-5 mr-3" />
-                  <span>{formatDateTime(event.startDate)}</span>
-                </div>
-                <div className="flex items-center text-gray-600">
-                  <MapPin className="h-5 w-5 mr-3" />
-                  <span>{event.venue}</span>
-                </div>
-              </div>
+          </div>
+        </div>
+
+        <div className="event-detail-columns">
+          <section className="event-about">
+            <span className="eyebrow">The details</span>
+            <h2>Make a day of it.</h2>
+            <p className="event-long-description">{event.description}</p>
+            <div className="event-information">
+              <div><span className="detail-icon"><CalendarDays size={19} /></span><span><strong>Date and time</strong><small>{formatDateTime(event.startDate)}{event.endDate ? ` – ${formatDateTime(event.endDate)}` : ''}</small></span></div>
+              <div><span className="detail-icon"><MapPin size={19} /></span><span><strong>Location</strong><small>{event.venue}{event.venueAddress ? ` · ${event.venueAddress}` : ''}</small></span></div>
+              <div><span className="detail-icon"><Clock3 size={19} /></span><span><strong>Doors open</strong><small>Check your ticket for event-day details</small></span></div>
             </div>
-          </CardContent>
-        </Card>
+            <div className="trust-note"><ShieldCheck size={18} /><span>Secure booking. Your tickets will be ready in your account.</span></div>
+          </section>
 
-        {event.status === 'published' && tickets && tickets.length > 0 && (
-          <Card>
-            <CardHeader>
-              <CardTitle>Available Tickets</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-4">
-                {tickets.map((ticket) => {
-                  const available = ticket.quantity - ticket.quantitySold;
-                  const quantity = selectedTickets[ticket.id] || 0;
-
-                  return (
-                    <div
-                      key={ticket.id}
-                      className="flex items-center justify-between p-4 border rounded-lg"
-                    >
-                      <div className="flex-1">
-                        <h4 className="font-semibold text-gray-900">{ticket.name}</h4>
-                        <p className="text-sm text-gray-600">{ticket.description}</p>
-                        <p className="text-lg font-bold text-blue-600 mt-1">
-                          {formatCurrency(ticket.priceInCents)}
-                        </p>
-                        <p className="text-sm text-gray-500">
-                          {available} tickets available
-                        </p>
+          <aside className="booking-panel">
+            <div className="booking-panel-heading">
+              <div><span className="eyebrow">Make it yours</span><h2>Choose your tickets</h2></div>
+              <span className="booking-icon"><Ticket size={20} /></span>
+            </div>
+            {availableTickets.length ? (
+              <form onSubmit={handleBooking}>
+                <div className="ticket-options">
+                  {availableTickets.map((ticket) => {
+                    const available = ticket.quantity - ticket.quantitySold;
+                    const quantity = selectedTickets[ticket.id] ?? 0;
+                    return (
+                      <div className={`ticket-option${quantity ? ' ticket-option-selected' : ''}`} key={ticket.id}>
+                        <div className="ticket-option-copy">
+                          <h3>{ticket.name}</h3>
+                          <p>{ticket.description || `${available} spots left`}</p>
+                          <strong>{formatCurrency(ticket.priceInCents)}</strong>
+                        </div>
+                        <div className="ticket-stepper">
+                          <button type="button" aria-label={`Remove one ${ticket.name} ticket`} disabled={quantity < 1} onClick={() => changeQuantity(ticket.id, quantity - 1, available)}><Minus size={14} /></button>
+                          <span>{quantity}</span>
+                          <button type="button" aria-label={`Add one ${ticket.name} ticket`} disabled={quantity >= available} onClick={() => changeQuantity(ticket.id, quantity + 1, available)}><Plus size={14} /></button>
+                        </div>
                       </div>
-                      
-                      <div className="flex items-center space-x-2">
-                        <Button
-                          variant="secondary"
-                          size="sm"
-                          onClick={() => handleQuantityChange(ticket.id, quantity - 1)}
-                          disabled={quantity === 0}
-                        >
-                          -
-                        </Button>
-                        <span className="w-12 text-center font-semibold">{quantity}</span>
-                        <Button
-                          variant="secondary"
-                          size="sm"
-                          onClick={() => handleQuantityChange(ticket.id, quantity + 1)}
-                          disabled={quantity >= available}
-                        >
-                          +
-                        </Button>
-                      </div>
-                    </div>
-                  );
-                })}
-
+                    );
+                  })}
+                </div>
                 {totalTickets > 0 && (
-                  <div className="border-t pt-4 space-y-4">
-                    <div className="flex justify-between items-center text-lg font-semibold">
-                      <span>Total ({totalTickets} tickets)</span>
-                      <span className="text-blue-600">{formatCurrency(calculateTotal())}</span>
+                  <>
+                    {isAuthenticated && (
+                      <div className="buyer-details">
+                        <h3>Who’s going?</h3>
+                        <label>Name<input required value={buyerDetails.name} onChange={(e) => setBuyer({ ...buyer, name: e.target.value })} autoComplete="name" /></label>
+                        <label>Email<input required type="email" value={buyerDetails.email} onChange={(e) => setBuyer({ ...buyer, email: e.target.value })} autoComplete="email" /></label>
+                        <label>Phone<input required type="tel" value={buyerDetails.phone} onChange={(e) => setBuyer({ ...buyer, phone: e.target.value })} autoComplete="tel" /></label>
+                      </div>
+                    )}
+                    <div className="booking-total">
+                      <span>{totalTickets} {totalTickets === 1 ? 'ticket' : 'tickets'}</span>
+                      <strong>{formatCurrency(totalPrice)}</strong>
                     </div>
-                    <Button
-                      className="w-full"
-                      size="lg"
-                      onClick={handleBooking}
-                      isLoading={isBooking}
-                    >
-                      Book Now
-                    </Button>
-                  </div>
+                  </>
                 )}
-              </div>
-            </CardContent>
-          </Card>
-        )}
+                {bookingError && <p className="form-error">We couldn’t reserve those tickets. Please check availability and try again.</p>}
+                <Button type="submit" className="w-full" size="lg" isLoading={isBooking} disabled={!totalTickets}>
+                  {isAuthenticated ? <><Check size={17} /> Continue to checkout</> : 'Sign in to book'}
+                </Button>
+                {!isAuthenticated && <p className="booking-login-hint">You’ll need an account to finish your booking.</p>}
+              </form>
+            ) : (
+              <div className="empty-ticket-state"><Ticket size={24} /><p>Tickets aren’t on sale just yet. Check back soon.</p></div>
+            )}
+          </aside>
+        </div>
       </div>
     </Layout>
   );

@@ -114,6 +114,79 @@ func (r *EventRepository) GetByID(
 	return row.toDomain(), nil
 }
 
+func (r *EventRepository) GetPublished(
+	ctx context.Context,
+) ([]*eventdomain.Event, error) {
+	query := `
+		SELECT ` + eventColumns + `
+		FROM events
+		WHERE status = $1
+		ORDER BY starts_at ASC
+	`
+	rows, err := r.db.Query(ctx, query, eventdomain.StatusPublished)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	events := make([]*eventdomain.Event, 0)
+	for rows.Next() {
+		var row eventRow
+		if err := rows.Scan(
+			&row.ID,
+			&row.OrganizerID,
+			&row.Title,
+			&row.Description,
+			&row.Category,
+			&row.VenueName,
+			&row.VenueAddress,
+			&row.StartsAt,
+			&row.EndsAt,
+			&row.EventImage,
+			&row.Status,
+			&row.CreatedAt,
+			&row.UpdatedAt,
+		); err != nil {
+			return nil, err
+		}
+		events = append(events, row.toDomain())
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return events, nil
+}
+
+func (r *EventRepository) GetPublishedByID(
+	ctx context.Context,
+	id string,
+) (*eventdomain.Event, error) {
+	query := `SELECT ` + eventColumns + ` FROM events WHERE id = $1 AND status = $2`
+	var row eventRow
+	err := r.db.QueryRow(ctx, query, id, eventdomain.StatusPublished).Scan(
+		&row.ID,
+		&row.OrganizerID,
+		&row.Title,
+		&row.Description,
+		&row.Category,
+		&row.VenueName,
+		&row.VenueAddress,
+		&row.StartsAt,
+		&row.EndsAt,
+		&row.EventImage,
+		&row.Status,
+		&row.CreatedAt,
+		&row.UpdatedAt,
+	)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, eventdomain.ErrEventNotFound
+	}
+	if err != nil {
+		return nil, err
+	}
+	return row.toDomain(), nil
+}
+
 // GET EVENTS BY ORGANIZER
 func (r *EventRepository) GetByOrganizerID(
 	ctx context.Context,

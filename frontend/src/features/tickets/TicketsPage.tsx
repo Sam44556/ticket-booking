@@ -1,5 +1,6 @@
+import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import QRCode from 'qrcode.react';
+import { QRCodeCanvas } from 'qrcode.react';
 import { Download } from 'lucide-react';
 import { useBookingTickets } from '../bookings/hooks';
 import { Layout } from '../../components/layout/Layout';
@@ -11,6 +12,7 @@ import { ErrorMessage } from '../../components/shared/ErrorMessage';
 export function TicketsPage() {
   const [searchParams] = useSearchParams();
   const bookingId = searchParams.get('booking');
+  const [downloadError, setDownloadError] = useState('');
 
   const { data: tickets, isLoading, error } = useBookingTickets(bookingId!);
 
@@ -18,8 +20,19 @@ export function TicketsPage() {
   if (error || !tickets) return <Layout><ErrorMessage message="Tickets not found" /></Layout>;
 
   const handleDownload = (ticketId: string) => {
-    // In a real application, this would generate and download a PDF ticket
-    alert('Download functionality would be implemented here');
+    const ticketElement = Array.from(document.querySelectorAll<HTMLElement>('[data-ticket-qr]'))
+      .find((element) => element.dataset.ticketQr === ticketId);
+    const canvas = ticketElement?.querySelector<HTMLCanvasElement>('canvas');
+    if (!canvas) {
+      setDownloadError('Couldn’t prepare this QR code for download. Please refresh and try again.');
+      return;
+    }
+
+    const download = document.createElement('a');
+    download.download = `evently-ticket-${ticketId.slice(0, 8)}.png`;
+    download.href = canvas.toDataURL('image/png');
+    download.click();
+    setDownloadError('');
   };
 
   return (
@@ -31,6 +44,7 @@ export function TicketsPage() {
             Present these QR codes at the event entrance
           </p>
         </div>
+        {downloadError && <p className="notice notice-error">{downloadError}</p>}
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           {tickets.map((ticket) => (
@@ -40,8 +54,8 @@ export function TicketsPage() {
               </CardHeader>
               <CardContent>
                 <div className="space-y-4">
-                  <div className="flex justify-center bg-white p-4 rounded-lg">
-                    <QRCode value={ticket.uniqueIdentifier} size={200} />
+                  <div className="flex justify-center bg-white p-4 rounded-lg" data-ticket-qr={ticket.id}>
+                    <QRCodeCanvas value={ticket.uniqueIdentifier || ticket.qrCode} size={200} />
                   </div>
 
                   <div className="text-center">
@@ -64,7 +78,7 @@ export function TicketsPage() {
                     onClick={() => handleDownload(ticket.id)}
                   >
                     <Download className="h-4 w-4 mr-2" />
-                    Download PDF
+                    Download QR code
                   </Button>
                 </div>
               </CardContent>

@@ -2,6 +2,7 @@ package ticket
 
 import (
 	"context"
+	"errors"
 
 	eventdomain "github.com/Sam44556/ticket-booking/backend/internal/domain/event"
 	organizerdomain "github.com/Sam44556/ticket-booking/backend/internal/domain/organizer"
@@ -31,6 +32,19 @@ func (uc *ListUseCase) Execute(
 	userID string,
 	eventID string,
 ) ([]*ticketdomain.TicketType, error) {
+	if userID == "" {
+		event, err := uc.events.GetPublishedByID(ctx, eventID)
+		if err != nil {
+			if errors.Is(err, eventdomain.ErrEventNotFound) {
+				return nil, ErrEventNotFound
+			}
+			return nil, err
+		}
+		if !event.IsPublished() {
+			return nil, ErrEventNotFound
+		}
+		return uc.tickets.GetByEventID(ctx, eventID)
+	}
 
 	// 1. Check organizer approval.
 	org, err := getApprovedOrganizer(ctx, uc.organizers, userID)

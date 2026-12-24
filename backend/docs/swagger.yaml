@@ -1,0 +1,2621 @@
+basePath: /api
+definitions:
+  github_com_Sam44556_ticket-booking_backend_internal_delivery_http_dto_auth.LoginRequest:
+    properties:
+      email:
+        type: string
+      password:
+        type: string
+    required:
+    - email
+    - password
+    type: object
+  github_com_Sam44556_ticket-booking_backend_internal_delivery_http_dto_auth.LoginResponse:
+    properties:
+      access_token:
+        type: string
+      token_type:
+        type: string
+      user:
+        $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_dto_auth.UserResponse'
+    type: object
+  github_com_Sam44556_ticket-booking_backend_internal_delivery_http_dto_auth.RegisterRequest:
+    properties:
+      email:
+        maxLength: 255
+        type: string
+      full_name:
+        maxLength: 100
+        minLength: 2
+        type: string
+      password:
+        maxLength: 72
+        minLength: 8
+        type: string
+      phone:
+        maxLength: 20
+        minLength: 7
+        type: string
+    required:
+    - email
+    - full_name
+    - password
+    - phone
+    type: object
+  github_com_Sam44556_ticket-booking_backend_internal_delivery_http_dto_auth.RegisterResponse:
+    properties:
+      created_at:
+        type: string
+      email:
+        type: string
+      full_name:
+        type: string
+      id:
+        type: string
+      phone:
+        type: string
+      role:
+        type: string
+    type: object
+  github_com_Sam44556_ticket-booking_backend_internal_delivery_http_dto_auth.UserResponse:
+    properties:
+      email:
+        type: string
+      full_name:
+        type: string
+      id:
+        type: string
+      phone:
+        type: string
+      role:
+        type: string
+    type: object
+  github_com_Sam44556_ticket-booking_backend_internal_delivery_http_dto_booking.BookingItemRequest:
+    properties:
+      quantity:
+        type: integer
+      ticket_type_id:
+        type: string
+    required:
+    - quantity
+    - ticket_type_id
+    type: object
+  github_com_Sam44556_ticket-booking_backend_internal_delivery_http_dto_booking.BookingItemResponse:
+    properties:
+      id:
+        type: string
+      quantity:
+        type: integer
+      subtotal:
+        type: integer
+      ticket_name:
+        type: string
+      ticket_type_id:
+        type: string
+      unit_price:
+        type: integer
+    type: object
+  github_com_Sam44556_ticket-booking_backend_internal_delivery_http_dto_booking.BookingResponse:
+    properties:
+      booking_reference:
+        type: string
+      buyer_email:
+        type: string
+      buyer_name:
+        type: string
+      buyer_phone:
+        type: string
+      created_at:
+        type: string
+      currency:
+        type: string
+      customer_user_id:
+        type: string
+      event_id:
+        type: string
+      expires_at:
+        type: string
+      id:
+        type: string
+      items:
+        items:
+          $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_dto_booking.BookingItemResponse'
+        type: array
+      sales_channel:
+        type: string
+      status:
+        type: string
+      total_amount:
+        type: integer
+      updated_at:
+        type: string
+    type: object
+  github_com_Sam44556_ticket-booking_backend_internal_delivery_http_dto_booking.CreateBookingRequest:
+    properties:
+      buyer_email:
+        type: string
+      buyer_name:
+        maxLength: 100
+        minLength: 2
+        type: string
+      buyer_phone:
+        maxLength: 20
+        minLength: 7
+        type: string
+      event_id:
+        type: string
+      idempotency_key:
+        maxLength: 255
+        minLength: 8
+        type: string
+      items:
+        items:
+          $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_dto_booking.BookingItemRequest'
+        minItems: 1
+        type: array
+    required:
+    - buyer_email
+    - buyer_name
+    - buyer_phone
+    - event_id
+    - idempotency_key
+    - items
+    type: object
+  github_com_Sam44556_ticket-booking_backend_internal_delivery_http_dto_checkin.CheckInResponse:
+    properties:
+      checked_in_at:
+        type: string
+      id:
+        type: string
+      notes:
+        type: string
+      scanner_user_id:
+        type: string
+      ticket_id:
+        type: string
+    type: object
+  github_com_Sam44556_ticket-booking_backend_internal_delivery_http_dto_checkin.ScanTicketRequest:
+    properties:
+      notes:
+        maxLength: 500
+        type: string
+      qr_code:
+        type: string
+    required:
+    - qr_code
+    type: object
+  github_com_Sam44556_ticket-booking_backend_internal_delivery_http_dto_event.CreateEventRequest:
+    properties:
+      category:
+        type: string
+      description:
+        maxLength: 5000
+        type: string
+      ends_at:
+        type: string
+      event_image:
+        type: string
+      starts_at:
+        type: string
+      title:
+        maxLength: 200
+        minLength: 3
+        type: string
+      venue_address:
+        maxLength: 500
+        minLength: 2
+        type: string
+      venue_name:
+        maxLength: 255
+        minLength: 2
+        type: string
+    required:
+    - category
+    - description
+    - ends_at
+    - starts_at
+    - title
+    - venue_address
+    - venue_name
+    type: object
+  github_com_Sam44556_ticket-booking_backend_internal_delivery_http_dto_event.EventResponse:
+    properties:
+      category:
+        type: string
+      created_at:
+        type: string
+      description:
+        type: string
+      ends_at:
+        type: string
+      event_image:
+        type: string
+      id:
+        type: string
+      organizer_id:
+        type: string
+      starts_at:
+        type: string
+      status:
+        type: string
+      title:
+        type: string
+      updated_at:
+        type: string
+      venue_address:
+        type: string
+      venue_name:
+        type: string
+    type: object
+  github_com_Sam44556_ticket-booking_backend_internal_delivery_http_dto_event.UpdateEventRequest:
+    properties:
+      category:
+        type: string
+      description:
+        maxLength: 5000
+        type: string
+      ends_at:
+        type: string
+      event_image:
+        type: string
+      starts_at:
+        type: string
+      title:
+        maxLength: 200
+        minLength: 3
+        type: string
+      venue_address:
+        maxLength: 500
+        minLength: 2
+        type: string
+      venue_name:
+        maxLength: 255
+        minLength: 2
+        type: string
+    required:
+    - category
+    - description
+    - ends_at
+    - starts_at
+    - title
+    - venue_address
+    - venue_name
+    type: object
+  github_com_Sam44556_ticket-booking_backend_internal_delivery_http_dto_organizer.OrganizerResponse:
+    properties:
+      address:
+        type: string
+      contact_email:
+        type: string
+      contact_phone:
+        type: string
+      created_at:
+        type: string
+      description:
+        type: string
+      id:
+        type: string
+      organization_name:
+        type: string
+      updated_at:
+        type: string
+      user_id:
+        type: string
+      verification_status:
+        type: string
+    type: object
+  github_com_Sam44556_ticket-booking_backend_internal_delivery_http_dto_organizer.RegisterOrganizerRequest:
+    properties:
+      address:
+        maxLength: 500
+        type: string
+      contact_email:
+        type: string
+      contact_phone:
+        maxLength: 20
+        minLength: 7
+        type: string
+      description:
+        maxLength: 1000
+        type: string
+      organization_name:
+        maxLength: 150
+        minLength: 2
+        type: string
+    required:
+    - contact_email
+    - contact_phone
+    - organization_name
+    type: object
+  github_com_Sam44556_ticket-booking_backend_internal_delivery_http_dto_organizer.UpdateOrganizerRequest:
+    properties:
+      address:
+        maxLength: 500
+        type: string
+      contact_email:
+        type: string
+      contact_phone:
+        maxLength: 20
+        minLength: 7
+        type: string
+      description:
+        maxLength: 1000
+        type: string
+      organization_name:
+        maxLength: 150
+        minLength: 2
+        type: string
+    required:
+    - contact_email
+    - contact_phone
+    - organization_name
+    type: object
+  github_com_Sam44556_ticket-booking_backend_internal_delivery_http_dto_payment.CreatePaymentRequest:
+    properties:
+      booking_id:
+        type: string
+      idempotency_key:
+        maxLength: 255
+        minLength: 8
+        type: string
+      method:
+        enum:
+        - online
+        - cash
+        type: string
+    required:
+    - booking_id
+    - idempotency_key
+    - method
+    type: object
+  github_com_Sam44556_ticket-booking_backend_internal_delivery_http_dto_payment.PaymentResponse:
+    properties:
+      amount:
+        type: integer
+      booking_id:
+        type: string
+      created_at:
+        type: string
+      currency:
+        type: string
+      id:
+        type: string
+      method:
+        type: string
+      processed_at:
+        type: string
+      provider_reference:
+        type: string
+      status:
+        type: string
+      updated_at:
+        type: string
+    type: object
+  github_com_Sam44556_ticket-booking_backend_internal_delivery_http_dto_payout.PayoutResponse:
+    properties:
+      admin_note:
+        type: string
+      amount:
+        type: integer
+      balance_id:
+        type: string
+      created_at:
+        type: string
+      currency:
+        type: string
+      destination_details:
+        additionalProperties: {}
+        type: object
+      external_reference:
+        type: string
+      id:
+        type: string
+      method:
+        type: string
+      organizer_id:
+        type: string
+      payout_reference:
+        type: string
+      requested_by:
+        type: string
+      reviewed_by:
+        type: string
+      status:
+        type: string
+      updated_at:
+        type: string
+    type: object
+  github_com_Sam44556_ticket-booking_backend_internal_delivery_http_dto_payout.RequestPayoutRequest:
+    properties:
+      amount:
+        type: integer
+      currency:
+        type: string
+      destination_details:
+        additionalProperties: {}
+        type: object
+      method:
+        enum:
+        - bank_transfer
+        - mobile_money
+        - other
+        type: string
+    required:
+    - amount
+    - currency
+    - destination_details
+    - method
+    type: object
+  github_com_Sam44556_ticket-booking_backend_internal_delivery_http_dto_pos.AssignStaffRequest:
+    properties:
+      role:
+        enum:
+        - pos_operator
+        - scanner
+        type: string
+      user_id:
+        type: string
+    required:
+    - role
+    - user_id
+    type: object
+  github_com_Sam44556_ticket-booking_backend_internal_delivery_http_dto_pos.CashSaleItemRequest:
+    properties:
+      quantity:
+        type: integer
+      ticket_type_id:
+        type: string
+    required:
+    - quantity
+    - ticket_type_id
+    type: object
+  github_com_Sam44556_ticket-booking_backend_internal_delivery_http_dto_pos.CashSaleRequest:
+    properties:
+      buyer_email:
+        type: string
+      buyer_name:
+        maxLength: 100
+        minLength: 2
+        type: string
+      buyer_phone:
+        maxLength: 20
+        minLength: 7
+        type: string
+      event_id:
+        type: string
+      idempotency_key:
+        maxLength: 255
+        minLength: 8
+        type: string
+      items:
+        items:
+          $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_dto_pos.CashSaleItemRequest'
+        minItems: 1
+        type: array
+    required:
+    - buyer_email
+    - buyer_name
+    - buyer_phone
+    - event_id
+    - idempotency_key
+    - items
+    type: object
+  github_com_Sam44556_ticket-booking_backend_internal_delivery_http_dto_pos.CashSaleResponse:
+    properties:
+      booking_id:
+        type: string
+      booking_reference:
+        type: string
+      currency:
+        type: string
+      payment_id:
+        type: string
+      payment_reference:
+        type: string
+      tickets:
+        items:
+          type: string
+        type: array
+      total_amount:
+        type: integer
+    type: object
+  github_com_Sam44556_ticket-booking_backend_internal_delivery_http_dto_pos.StaffResponse:
+    properties:
+      assigned_by:
+        type: string
+      created_at:
+        type: string
+      id:
+        type: string
+      organizer_id:
+        type: string
+      role:
+        type: string
+      user_id:
+        type: string
+    type: object
+  github_com_Sam44556_ticket-booking_backend_internal_delivery_http_dto_pos.UpdateStaffRoleRequest:
+    properties:
+      role:
+        enum:
+        - pos_operator
+        - scanner
+        type: string
+    required:
+    - role
+    type: object
+  github_com_Sam44556_ticket-booking_backend_internal_delivery_http_dto_ticket.CreateTicketTypeRequest:
+    properties:
+      currency:
+        type: string
+      description:
+        maxLength: 1000
+        type: string
+      max_per_order:
+        type: integer
+      name:
+        maxLength: 100
+        minLength: 2
+        type: string
+      price:
+        minimum: 0
+        type: integer
+      quantity_total:
+        type: integer
+      sales_ends_at:
+        type: string
+      sales_starts_at:
+        type: string
+    required:
+    - currency
+    - max_per_order
+    - name
+    - price
+    - quantity_total
+    type: object
+  github_com_Sam44556_ticket-booking_backend_internal_delivery_http_dto_ticket.TicketTypeResponse:
+    properties:
+      available:
+        type: integer
+      currency:
+        type: string
+      description:
+        type: string
+      event_id:
+        type: string
+      id:
+        type: string
+      is_active:
+        type: boolean
+      max_per_order:
+        type: integer
+      name:
+        type: string
+      price:
+        type: integer
+      quantity_reserved:
+        type: integer
+      quantity_sold:
+        type: integer
+      quantity_total:
+        type: integer
+      sales_ends_at:
+        type: string
+      sales_starts_at:
+        type: string
+    type: object
+  github_com_Sam44556_ticket-booking_backend_internal_delivery_http_dto_ticket.UpdateTicketTypeRequest:
+    properties:
+      currency:
+        type: string
+      description:
+        maxLength: 1000
+        type: string
+      is_active:
+        type: boolean
+      max_per_order:
+        type: integer
+      name:
+        maxLength: 100
+        minLength: 2
+        type: string
+      price:
+        minimum: 0
+        type: integer
+      quantity_total:
+        type: integer
+      sales_ends_at:
+        type: string
+      sales_starts_at:
+        type: string
+    required:
+    - currency
+    - max_per_order
+    - name
+    - price
+    - quantity_total
+    type: object
+  github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorDetail:
+    properties:
+      code:
+        type: string
+      details: {}
+      message:
+        type: string
+    type: object
+  github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse:
+    properties:
+      error:
+        $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorDetail'
+      success:
+        type: boolean
+    type: object
+  github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.SuccessResponse:
+    properties:
+      data: {}
+      message:
+        type: string
+      success:
+        type: boolean
+    type: object
+host: localhost:8080
+info:
+  contact:
+    email: support@brothersit.com
+    name: Brothers IT PLC
+  description: |-
+    REST API for an event ticket booking and management system.
+    Supports attendees, organizers, POS operators, scanners, and administrators.
+  title: Ticket Booking API
+  version: "1.0"
+paths:
+  /auth/login:
+    post:
+      consumes:
+      - application/json
+      description: Authenticates a user and returns a JWT access token
+      parameters:
+      - description: Login credentials
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_dto_auth.LoginRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Login successful
+          schema:
+            allOf:
+            - $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.SuccessResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_dto_auth.LoginResponse'
+              type: object
+        "400":
+          description: Invalid request data
+          schema:
+            $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse'
+        "401":
+          description: Invalid email or password
+          schema:
+            $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse'
+        "403":
+          description: Account is inactive
+          schema:
+            $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse'
+      summary: User login
+      tags:
+      - Authentication
+  /auth/profile:
+    get:
+      description: Returns the authenticated user's profile information
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Profile retrieved successfully
+          schema:
+            allOf:
+            - $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.SuccessResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_dto_auth.UserResponse'
+              type: object
+        "401":
+          description: Authentication required or invalid token
+          schema:
+            $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse'
+        "404":
+          description: User not found
+          schema:
+            $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Get current user profile
+      tags:
+      - Authentication
+  /auth/register:
+    post:
+      consumes:
+      - application/json
+      description: Creates a new attendee account in the system
+      parameters:
+      - description: Registration details
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_dto_auth.RegisterRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: User registered successfully
+          schema:
+            allOf:
+            - $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.SuccessResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_dto_auth.RegisterResponse'
+              type: object
+        "400":
+          description: Invalid request data or validation error
+          schema:
+            $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse'
+        "409":
+          description: Email already registered
+          schema:
+            $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse'
+      summary: Register a new user
+      tags:
+      - Authentication
+  /bookings:
+    get:
+      description: Returns all bookings for the authenticated user
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Bookings retrieved successfully
+          schema:
+            allOf:
+            - $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.SuccessResponse'
+            - properties:
+                data:
+                  items:
+                    $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_dto_booking.BookingResponse'
+                  type: array
+              type: object
+        "401":
+          description: Authentication required
+          schema:
+            $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: List my bookings
+      tags:
+      - Bookings
+    post:
+      consumes:
+      - application/json
+      description: Creates a new booking and reserves tickets. Supports authenticated
+        and guest booking.
+      parameters:
+      - description: Booking details
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_dto_booking.CreateBookingRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Booking created successfully
+          schema:
+            allOf:
+            - $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.SuccessResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_dto_booking.BookingResponse'
+              type: object
+        "400":
+          description: Invalid request data, event not available, ticket not available,
+            or insufficient tickets
+          schema:
+            $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse'
+        "401":
+          description: Authentication required
+          schema:
+            $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse'
+        "404":
+          description: Event or ticket type not found
+          schema:
+            $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Create a booking
+      tags:
+      - Bookings
+  /bookings/{bookingId}/payments:
+    get:
+      description: Returns all payments associated with a booking
+      parameters:
+      - description: Booking ID
+        in: path
+        name: bookingId
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Payments retrieved successfully
+          schema:
+            allOf:
+            - $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.SuccessResponse'
+            - properties:
+                data:
+                  items:
+                    $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_dto_payment.PaymentResponse'
+                  type: array
+              type: object
+        "400":
+          description: Booking ID required
+          schema:
+            $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse'
+      summary: List payments for booking
+      tags:
+      - Payments
+  /bookings/{id}:
+    get:
+      description: Returns detailed booking information with items
+      parameters:
+      - description: Booking ID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Booking retrieved successfully
+          schema:
+            allOf:
+            - $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.SuccessResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_dto_booking.BookingResponse'
+              type: object
+        "400":
+          description: Booking ID required
+          schema:
+            $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse'
+        "401":
+          description: Authentication required
+          schema:
+            $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse'
+        "403":
+          description: Access denied
+          schema:
+            $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse'
+        "404":
+          description: Booking not found
+          schema:
+            $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Get booking by ID
+      tags:
+      - Bookings
+  /bookings/{id}/cancel:
+    post:
+      description: Cancels a pending booking and releases reserved tickets
+      parameters:
+      - description: Booking ID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Booking cancelled successfully
+          schema:
+            allOf:
+            - $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.SuccessResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_dto_booking.BookingResponse'
+              type: object
+        "400":
+          description: Booking ID required or cannot cancel confirmed booking
+          schema:
+            $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse'
+        "401":
+          description: Authentication required
+          schema:
+            $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse'
+        "403":
+          description: Access denied
+          schema:
+            $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse'
+        "404":
+          description: Booking not found
+          schema:
+            $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Cancel booking
+      tags:
+      - Bookings
+  /checkins:
+    get:
+      description: Returns all check-ins for a specific event
+      parameters:
+      - description: Event ID
+        in: query
+        name: event_id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Check-ins retrieved successfully
+          schema:
+            allOf:
+            - $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.SuccessResponse'
+            - properties:
+                data:
+                  items:
+                    $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_dto_checkin.CheckInResponse'
+                  type: array
+              type: object
+        "400":
+          description: Event ID required
+          schema:
+            $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse'
+        "401":
+          description: Authentication required
+          schema:
+            $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: List check-ins for event
+      tags:
+      - Check-in
+  /checkins/{ticketId}:
+    get:
+      description: Returns check-in information for a specific ticket
+      parameters:
+      - description: Ticket ID
+        in: path
+        name: ticketId
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Check-in retrieved successfully
+          schema:
+            allOf:
+            - $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.SuccessResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_dto_checkin.CheckInResponse'
+              type: object
+        "400":
+          description: Ticket ID required
+          schema:
+            $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse'
+        "401":
+          description: Authentication required
+          schema:
+            $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse'
+        "404":
+          description: Check-in not found
+          schema:
+            $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Get check-in details
+      tags:
+      - Check-in
+  /checkins/scan:
+    post:
+      consumes:
+      - application/json
+      description: Scans a ticket code and marks it as used
+      parameters:
+      - description: Ticket scan details
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_dto_checkin.ScanTicketRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Ticket checked in successfully
+          schema:
+            allOf:
+            - $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.SuccessResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_dto_checkin.CheckInResponse'
+              type: object
+        "400":
+          description: Invalid request data or ticket already used
+          schema:
+            $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse'
+        "401":
+          description: Authentication required
+          schema:
+            $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse'
+        "403":
+          description: Only scanner staff can check-in tickets
+          schema:
+            $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse'
+        "404":
+          description: Ticket or staff not found
+          schema:
+            $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Scan and check-in ticket
+      tags:
+      - Check-in
+  /events:
+    get:
+      description: Returns all events for the authenticated organizer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Events retrieved successfully
+          schema:
+            allOf:
+            - $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.SuccessResponse'
+            - properties:
+                data:
+                  items:
+                    $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_dto_event.EventResponse'
+                  type: array
+              type: object
+        "401":
+          description: Authentication required
+          schema:
+            $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse'
+        "403":
+          description: Organizer approval required
+          schema:
+            $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse'
+        "404":
+          description: Organizer not found
+          schema:
+            $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: List events
+      tags:
+      - Events
+    post:
+      consumes:
+      - application/json
+      description: Creates a new event. Requires approved organizer account.
+      parameters:
+      - description: Event details
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_dto_event.CreateEventRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Event created successfully
+          schema:
+            allOf:
+            - $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.SuccessResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_dto_event.EventResponse'
+              type: object
+        "400":
+          description: Invalid request data
+          schema:
+            $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse'
+        "401":
+          description: Authentication required
+          schema:
+            $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse'
+        "403":
+          description: Organizer approval required
+          schema:
+            $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse'
+        "404":
+          description: Organizer not found
+          schema:
+            $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Create a new event
+      tags:
+      - Events
+  /events/{id}:
+    delete:
+      description: Deletes a draft event. Must be event organizer. Cannot delete published
+        events.
+      parameters:
+      - description: Event ID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "204":
+          description: Event deleted successfully
+        "400":
+          description: Event ID required or cannot delete published event
+          schema:
+            $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse'
+        "401":
+          description: Authentication required
+          schema:
+            $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse'
+        "403":
+          description: Access denied or organizer approval required
+          schema:
+            $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse'
+        "404":
+          description: Event or organizer not found
+          schema:
+            $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Delete event
+      tags:
+      - Events
+    get:
+      description: Returns detailed information about a specific event
+      parameters:
+      - description: Event ID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Event retrieved successfully
+          schema:
+            allOf:
+            - $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.SuccessResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_dto_event.EventResponse'
+              type: object
+        "400":
+          description: Event ID required
+          schema:
+            $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse'
+        "401":
+          description: Authentication required
+          schema:
+            $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse'
+        "403":
+          description: Access denied
+          schema:
+            $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse'
+        "404":
+          description: Event or organizer not found
+          schema:
+            $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Get event by ID
+      tags:
+      - Events
+    put:
+      consumes:
+      - application/json
+      description: Updates event details. Must be event organizer.
+      parameters:
+      - description: Event ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Updated event details
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_dto_event.UpdateEventRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Event updated successfully
+          schema:
+            allOf:
+            - $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.SuccessResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_dto_event.EventResponse'
+              type: object
+        "400":
+          description: Invalid request data or event ID required
+          schema:
+            $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse'
+        "401":
+          description: Authentication required
+          schema:
+            $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse'
+        "403":
+          description: Access denied or organizer approval required
+          schema:
+            $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse'
+        "404":
+          description: Event or organizer not found
+          schema:
+            $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Update event
+      tags:
+      - Events
+  /events/{id}/cancel:
+    post:
+      description: Cancels a published event. Must be event organizer.
+      parameters:
+      - description: Event ID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Event cancelled successfully
+          schema:
+            allOf:
+            - $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.SuccessResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_dto_event.EventResponse'
+              type: object
+        "400":
+          description: Event ID required or cannot cancel in current status
+          schema:
+            $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse'
+        "401":
+          description: Authentication required
+          schema:
+            $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse'
+        "403":
+          description: Access denied or organizer approval required
+          schema:
+            $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse'
+        "404":
+          description: Event or organizer not found
+          schema:
+            $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Cancel event
+      tags:
+      - Events
+  /events/{id}/publish:
+    post:
+      description: Changes event status from draft to published. Must be event organizer.
+      parameters:
+      - description: Event ID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Event published successfully
+          schema:
+            allOf:
+            - $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.SuccessResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_dto_event.EventResponse'
+              type: object
+        "400":
+          description: Event ID required or cannot publish in current status
+          schema:
+            $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse'
+        "401":
+          description: Authentication required
+          schema:
+            $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse'
+        "403":
+          description: Access denied or organizer approval required
+          schema:
+            $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse'
+        "404":
+          description: Event or organizer not found
+          schema:
+            $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Publish event
+      tags:
+      - Events
+  /organizers/{id}:
+    get:
+      description: Returns organizer details by ID. Requires admin role.
+      parameters:
+      - description: Organizer ID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Operation successful
+          schema:
+            allOf:
+            - $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.SuccessResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_dto_organizer.OrganizerResponse'
+              type: object
+        "400":
+          description: Organizer ID required
+          schema:
+            $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse'
+        "401":
+          description: Authentication required
+          schema:
+            $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse'
+        "403":
+          description: Admin access required
+          schema:
+            $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse'
+        "404":
+          description: User or organizer not found
+          schema:
+            $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Get organizer by ID (Admin only)
+      tags:
+      - Organizers
+  /organizers/{id}/approve:
+    post:
+      description: Approves a pending organizer account. Requires admin role.
+      parameters:
+      - description: Organizer ID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Operation successful
+          schema:
+            allOf:
+            - $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.SuccessResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_dto_organizer.OrganizerResponse'
+              type: object
+        "400":
+          description: Organizer ID required or cannot approve in current status
+          schema:
+            $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse'
+        "401":
+          description: Authentication required
+          schema:
+            $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse'
+        "403":
+          description: Admin access required
+          schema:
+            $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse'
+        "404":
+          description: User or organizer not found
+          schema:
+            $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Approve organizer (Admin only)
+      tags:
+      - Organizers
+  /organizers/{id}/reject:
+    post:
+      description: Rejects a pending organizer account. Requires admin role.
+      parameters:
+      - description: Organizer ID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Operation successful
+          schema:
+            allOf:
+            - $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.SuccessResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_dto_organizer.OrganizerResponse'
+              type: object
+        "400":
+          description: Organizer ID required or cannot reject in current status
+          schema:
+            $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse'
+        "401":
+          description: Authentication required
+          schema:
+            $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse'
+        "403":
+          description: Admin access required
+          schema:
+            $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse'
+        "404":
+          description: User or organizer not found
+          schema:
+            $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Reject organizer (Admin only)
+      tags:
+      - Organizers
+  /organizers/me:
+    get:
+      description: Returns the authenticated user's organizer account information
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Operation successful
+          schema:
+            allOf:
+            - $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.SuccessResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_dto_organizer.OrganizerResponse'
+              type: object
+        "401":
+          description: Authentication required
+          schema:
+            $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse'
+        "404":
+          description: Organizer account not found
+          schema:
+            $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Get my organizer account
+      tags:
+      - Organizers
+    put:
+      consumes:
+      - application/json
+      description: Updates the authenticated user's organizer account information
+      parameters:
+      - description: Updated organizer details
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_dto_organizer.UpdateOrganizerRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Operation successful
+          schema:
+            allOf:
+            - $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.SuccessResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_dto_organizer.OrganizerResponse'
+              type: object
+        "400":
+          description: Invalid request data
+          schema:
+            $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse'
+        "401":
+          description: Authentication required
+          schema:
+            $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse'
+        "404":
+          description: Organizer account not found
+          schema:
+            $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Update my organizer account
+      tags:
+      - Organizers
+  /organizers/register:
+    post:
+      consumes:
+      - application/json
+      description: Allows an authenticated user to register as an event organizer
+      parameters:
+      - description: Organizer registration details
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_dto_organizer.RegisterOrganizerRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Organizer registered successfully
+          schema:
+            allOf:
+            - $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.SuccessResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_dto_organizer.OrganizerResponse'
+              type: object
+        "400":
+          description: Invalid request data
+          schema:
+            $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse'
+        "401":
+          description: Authentication required
+          schema:
+            $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse'
+        "404":
+          description: User not found
+          schema:
+            $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse'
+        "409":
+          description: Organizer account already exists
+          schema:
+            $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Register as an organizer
+      tags:
+      - Organizers
+  /payments:
+    post:
+      consumes:
+      - application/json
+      description: Creates a payment record for a booking
+      parameters:
+      - description: Payment details
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_dto_payment.CreatePaymentRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Payment created successfully
+          schema:
+            allOf:
+            - $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.SuccessResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_dto_payment.PaymentResponse'
+              type: object
+        "400":
+          description: Invalid request data or booking already paid
+          schema:
+            $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse'
+        "404":
+          description: Booking not found
+          schema:
+            $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse'
+      summary: Create payment intent
+      tags:
+      - Payments
+  /payments/{id}:
+    get:
+      description: Returns payment details
+      parameters:
+      - description: Payment ID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Payment retrieved successfully
+          schema:
+            allOf:
+            - $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.SuccessResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_dto_payment.PaymentResponse'
+              type: object
+        "400":
+          description: Payment ID required
+          schema:
+            $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse'
+        "404":
+          description: Payment not found
+          schema:
+            $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse'
+      summary: Get payment by ID
+      tags:
+      - Payments
+  /payments/{id}/process:
+    post:
+      description: Processes/simulates a payment and completes the booking
+      parameters:
+      - description: Payment ID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Payment processed successfully
+          schema:
+            allOf:
+            - $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.SuccessResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_dto_payment.PaymentResponse'
+              type: object
+        "400":
+          description: Payment ID required or payment not pending
+          schema:
+            $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse'
+        "404":
+          description: Payment not found
+          schema:
+            $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse'
+      summary: Process payment
+      tags:
+      - Payments
+  /payments/{id}/refund:
+    post:
+      description: Refunds a payment and cancels the booking
+      parameters:
+      - description: Payment ID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Payment refunded successfully
+          schema:
+            allOf:
+            - $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.SuccessResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_dto_payment.PaymentResponse'
+              type: object
+        "400":
+          description: Payment ID required or payment not succeeded
+          schema:
+            $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse'
+        "404":
+          description: Payment not found
+          schema:
+            $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse'
+      summary: Refund payment
+      tags:
+      - Payments
+  /payouts:
+    get:
+      description: Returns all payouts for the authenticated organizer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Payouts retrieved successfully
+          schema:
+            allOf:
+            - $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.SuccessResponse'
+            - properties:
+                data:
+                  items:
+                    $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_dto_payout.PayoutResponse'
+                  type: array
+              type: object
+        "401":
+          description: Authentication required
+          schema:
+            $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse'
+        "403":
+          description: Organizer access required
+          schema:
+            $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse'
+        "404":
+          description: Organizer not found
+          schema:
+            $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: List payouts
+      tags:
+      - Payouts
+    post:
+      consumes:
+      - application/json
+      description: Creates a payout request to withdraw available balance
+      parameters:
+      - description: Payout request details
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_dto_payout.RequestPayoutRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Payout requested successfully
+          schema:
+            allOf:
+            - $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.SuccessResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_dto_payout.PayoutResponse'
+              type: object
+        "400":
+          description: Invalid request data or insufficient balance
+          schema:
+            $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse'
+        "401":
+          description: Authentication required
+          schema:
+            $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse'
+        "403":
+          description: Organizer access required
+          schema:
+            $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse'
+        "404":
+          description: Organizer not found
+          schema:
+            $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Request payout
+      tags:
+      - Payouts
+  /payouts/{id}:
+    get:
+      description: Returns payout information by ID
+      parameters:
+      - description: Payout ID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Payout retrieved successfully
+          schema:
+            allOf:
+            - $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.SuccessResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_dto_payout.PayoutResponse'
+              type: object
+        "400":
+          description: Payout ID required
+          schema:
+            $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse'
+        "401":
+          description: Authentication required
+          schema:
+            $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse'
+        "403":
+          description: Organizer or admin access required
+          schema:
+            $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse'
+        "404":
+          description: Payout or organizer not found
+          schema:
+            $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Get payout details
+      tags:
+      - Payouts
+  /payouts/{id}/approve:
+    post:
+      description: Approves a pending payout request
+      parameters:
+      - description: Payout ID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Payout approved successfully
+          schema:
+            allOf:
+            - $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.SuccessResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_dto_payout.PayoutResponse'
+              type: object
+        "400":
+          description: Payout ID required or payout not pending
+          schema:
+            $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse'
+        "401":
+          description: Authentication required
+          schema:
+            $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse'
+        "403":
+          description: Admin access required
+          schema:
+            $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse'
+        "404":
+          description: Payout not found
+          schema:
+            $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Approve payout (Admin only)
+      tags:
+      - Payouts
+  /payouts/{id}/failed:
+    post:
+      description: Marks an approved payout as failed and returns balance
+      parameters:
+      - description: Payout ID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Payout marked as failed
+          schema:
+            allOf:
+            - $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.SuccessResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_dto_payout.PayoutResponse'
+              type: object
+        "400":
+          description: Payout ID required or payout not approved
+          schema:
+            $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse'
+        "401":
+          description: Authentication required
+          schema:
+            $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse'
+        "403":
+          description: Admin access required
+          schema:
+            $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse'
+        "404":
+          description: Payout not found
+          schema:
+            $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Mark payout as failed (Admin only)
+      tags:
+      - Payouts
+  /payouts/{id}/paid:
+    post:
+      description: Marks an approved payout as paid after bank transfer
+      parameters:
+      - description: Payout ID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Payout marked as paid
+          schema:
+            allOf:
+            - $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.SuccessResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_dto_payout.PayoutResponse'
+              type: object
+        "400":
+          description: Payout ID required or payout not approved
+          schema:
+            $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse'
+        "401":
+          description: Authentication required
+          schema:
+            $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse'
+        "403":
+          description: Admin access required
+          schema:
+            $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse'
+        "404":
+          description: Payout not found
+          schema:
+            $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Mark payout as paid (Admin only)
+      tags:
+      - Payouts
+  /payouts/{id}/reject:
+    post:
+      description: Rejects a pending payout request
+      parameters:
+      - description: Payout ID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Payout rejected successfully
+          schema:
+            allOf:
+            - $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.SuccessResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_dto_payout.PayoutResponse'
+              type: object
+        "400":
+          description: Payout ID required or payout not pending
+          schema:
+            $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse'
+        "401":
+          description: Authentication required
+          schema:
+            $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse'
+        "403":
+          description: Admin access required
+          schema:
+            $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse'
+        "404":
+          description: Payout not found
+          schema:
+            $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Reject payout (Admin only)
+      tags:
+      - Payouts
+  /pos/sales:
+    post:
+      consumes:
+      - application/json
+      description: Creates booking, processes cash payment, and issues tickets instantly
+      parameters:
+      - description: Ticket sale details
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_dto_pos.CashSaleRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Tickets sold successfully
+          schema:
+            allOf:
+            - $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.SuccessResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_dto_pos.CashSaleResponse'
+              type: object
+        "400":
+          description: Invalid request data or insufficient tickets
+          schema:
+            $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse'
+        "401":
+          description: Authentication required
+          schema:
+            $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse'
+        "403":
+          description: Only POS staff can sell tickets
+          schema:
+            $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse'
+        "404":
+          description: Event, ticket type, or staff not found
+          schema:
+            $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Sell tickets at POS (Cash)
+      tags:
+      - POS
+  /pos/staff:
+    get:
+      description: Returns all staff members assigned to the organizer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Staff list retrieved successfully
+          schema:
+            allOf:
+            - $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.SuccessResponse'
+            - properties:
+                data:
+                  items:
+                    $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_dto_pos.StaffResponse'
+                  type: array
+              type: object
+        "401":
+          description: Authentication required
+          schema:
+            $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse'
+        "403":
+          description: Organizer access required
+          schema:
+            $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse'
+        "404":
+          description: Organizer not found
+          schema:
+            $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: List POS staff
+      tags:
+      - POS
+    post:
+      consumes:
+      - application/json
+      description: Assigns a staff member to an organizer's POS system
+      parameters:
+      - description: Staff assignment details
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_dto_pos.AssignStaffRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Staff assigned successfully
+          schema:
+            allOf:
+            - $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.SuccessResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_dto_pos.StaffResponse'
+              type: object
+        "400":
+          description: Invalid request data
+          schema:
+            $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse'
+        "401":
+          description: Authentication required
+          schema:
+            $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse'
+        "403":
+          description: Only organizer can assign staff
+          schema:
+            $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse'
+        "404":
+          description: User or organizer not found
+          schema:
+            $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse'
+        "409":
+          description: Staff already assigned
+          schema:
+            $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Assign POS staff
+      tags:
+      - POS
+  /pos/staff/{id}:
+    delete:
+      description: Removes a staff member from the organizer's POS system
+      parameters:
+      - description: Staff ID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "204":
+          description: Staff removed successfully
+        "400":
+          description: Staff ID required
+          schema:
+            $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse'
+        "401":
+          description: Authentication required
+          schema:
+            $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse'
+        "403":
+          description: Only organizer can remove staff
+          schema:
+            $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse'
+        "404":
+          description: Staff or organizer not found
+          schema:
+            $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Remove POS staff
+      tags:
+      - POS
+  /pos/staff/{id}/role:
+    put:
+      consumes:
+      - application/json
+      description: Updates a staff member's role (cashier or scanner)
+      parameters:
+      - description: Staff ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: New role
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_dto_pos.UpdateStaffRoleRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Staff role updated successfully
+          schema:
+            allOf:
+            - $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.SuccessResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_dto_pos.StaffResponse'
+              type: object
+        "400":
+          description: Invalid request data or staff ID required
+          schema:
+            $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse'
+        "401":
+          description: Authentication required
+          schema:
+            $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse'
+        "403":
+          description: Only organizer can update staff
+          schema:
+            $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse'
+        "404":
+          description: Staff or organizer not found
+          schema:
+            $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Update staff role
+      tags:
+      - POS
+  /tickets:
+    get:
+      description: Returns all ticket types for a specific event
+      parameters:
+      - description: Event ID
+        in: query
+        name: event_id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Ticket types retrieved successfully
+          schema:
+            allOf:
+            - $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.SuccessResponse'
+            - properties:
+                data:
+                  items:
+                    $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_dto_ticket.TicketTypeResponse'
+                  type: array
+              type: object
+        "400":
+          description: Event ID is required
+          schema:
+            $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse'
+        "401":
+          description: Authentication required
+          schema:
+            $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: List ticket types
+      tags:
+      - Ticket Types
+    post:
+      consumes:
+      - application/json
+      description: Creates a new ticket type for an event. Must be event organizer.
+      parameters:
+      - description: Ticket type details
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_dto_ticket.CreateTicketTypeRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Ticket type created successfully
+          schema:
+            allOf:
+            - $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.SuccessResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_dto_ticket.TicketTypeResponse'
+              type: object
+        "400":
+          description: Invalid request data
+          schema:
+            $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse'
+        "401":
+          description: Authentication required
+          schema:
+            $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse'
+        "403":
+          description: Only event organizer can create ticket types
+          schema:
+            $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse'
+        "404":
+          description: Event or organizer not found
+          schema:
+            $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Create ticket type
+      tags:
+      - Ticket Types
+  /tickets/{id}:
+    delete:
+      description: Deletes a ticket type. Must be event organizer. Cannot delete if
+        bookings exist.
+      parameters:
+      - description: Ticket Type ID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "204":
+          description: Ticket type deleted successfully
+        "400":
+          description: Ticket type ID required or cannot delete with existing bookings
+          schema:
+            $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse'
+        "401":
+          description: Authentication required
+          schema:
+            $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse'
+        "403":
+          description: Only event organizer can delete
+          schema:
+            $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse'
+        "404":
+          description: Ticket type, event, or organizer not found
+          schema:
+            $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Delete ticket type
+      tags:
+      - Ticket Types
+    get:
+      description: Returns detailed information about a specific ticket type
+      parameters:
+      - description: Ticket Type ID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Ticket type retrieved successfully
+          schema:
+            allOf:
+            - $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.SuccessResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_dto_ticket.TicketTypeResponse'
+              type: object
+        "400":
+          description: Ticket type ID required
+          schema:
+            $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse'
+        "401":
+          description: Authentication required
+          schema:
+            $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse'
+        "404":
+          description: Ticket type not found
+          schema:
+            $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Get ticket type by ID
+      tags:
+      - Ticket Types
+    put:
+      consumes:
+      - application/json
+      description: Updates ticket type details. Must be event organizer.
+      parameters:
+      - description: Ticket Type ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Updated ticket type details
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_dto_ticket.UpdateTicketTypeRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Ticket type updated successfully
+          schema:
+            allOf:
+            - $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.SuccessResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_dto_ticket.TicketTypeResponse'
+              type: object
+        "400":
+          description: Invalid request data or ticket type ID required
+          schema:
+            $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse'
+        "401":
+          description: Authentication required
+          schema:
+            $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse'
+        "403":
+          description: Only event organizer can update
+          schema:
+            $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse'
+        "404":
+          description: Ticket type, event, or organizer not found
+          schema:
+            $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/github_com_Sam44556_ticket-booking_backend_internal_delivery_http_response.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Update ticket type
+      tags:
+      - Ticket Types
+securityDefinitions:
+  BearerAuth:
+    description: 'Enter your JWT token with the Bearer prefix. Example: Bearer eyJhbGciOi...'
+    in: header
+    name: Authorization
+    type: apiKey
+swagger: "2.0"

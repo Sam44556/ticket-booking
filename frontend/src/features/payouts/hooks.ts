@@ -1,6 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { payoutsApi } from './api';
-import { RequestPayoutRequest } from '../../types/api';
+import type { RequestPayoutRequest } from '../../types/api';
 
 export function useRequestPayout() {
   const queryClient = useQueryClient();

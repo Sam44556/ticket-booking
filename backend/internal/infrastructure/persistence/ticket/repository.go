@@ -6,6 +6,7 @@ import (
 	"errors"
 
 	checkinapp "github.com/Sam44556/ticket-booking/backend/internal/application/checkin"
+	ticketapp "github.com/Sam44556/ticket-booking/backend/internal/application/ticket"
 	ticketdomain "github.com/Sam44556/ticket-booking/backend/internal/domain/ticket"
 
 	"github.com/jackc/pgx/v5"
@@ -272,7 +273,7 @@ func (r *TicketRepository) GetTicketForCheckIn(
 		FROM tickets t
 		INNER JOIN ticket_types tt ON t.ticket_type_id = tt.id
 		INNER JOIN events e ON tt.event_id = e.id
-		WHERE t.qr_code = $1
+		WHERE t.qr_token::text = $1
 	`
 
 	var result checkinapp.TicketForCheckIn
@@ -292,4 +293,53 @@ func (r *TicketRepository) GetTicketForCheckIn(
 	}
 
 	return &result, nil
+}
+
+func (r *TicketRepository) GetIssuedByBookingID(
+	ctx context.Context,
+	bookingID string,
+	userID string,
+) ([]ticketapp.IssuedTicket, error) {
+	query := `
+		SELECT
+			t.id,
+			t.booking_id,
+			t.booking_item_id,
+			t.event_id,
+			t.ticket_type_id,
+			t.qr_token::text,
+			t.status,
+			t.issued_at
+		FROM tickets t
+		INNER JOIN bookings b ON b.id = t.booking_id
+		WHERE t.booking_id = $1 AND b.customer_user_id = $2
+		ORDER BY t.issued_at ASC
+	`
+	rows, err := r.db.Query(ctx, query, bookingID, userID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	tickets := make([]ticketapp.IssuedTicket, 0)
+	for rows.Next() {
+		var issued ticketapp.IssuedTicket
+		if err := rows.Scan(
+			&issued.ID,
+			&issued.BookingID,
+			&issued.BookingItemID,
+			&issued.EventID,
+			&issued.TicketTypeID,
+			&issued.QRCode,
+			&issued.Status,
+			&issued.IssuedAt,
+		); err != nil {
+			return nil, err
+		}
+		tickets = append(tickets, issued)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return tickets, nil
 }

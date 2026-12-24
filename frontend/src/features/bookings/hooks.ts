@@ -1,6 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { bookingsApi } from './api';
-import { CreateBookingRequest } from '../../types/api';
+import type { CreateBookingRequest } from '../../types/api';
 
 export function useCreateBooking() {
   const queryClient = useQueryClient();

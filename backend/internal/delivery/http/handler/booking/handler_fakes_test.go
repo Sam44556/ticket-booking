@@ -42,6 +42,12 @@ func (f *handlerEventRepo) GetByID(_ context.Context, id string) (*eventdomain.E
 func (f *handlerEventRepo) GetByOrganizerID(context.Context, string) ([]*eventdomain.Event, error) {
 	return nil, nil
 }
+func (f *handlerEventRepo) GetPublished(context.Context) ([]*eventdomain.Event, error) {
+	return nil, nil
+}
+func (f *handlerEventRepo) GetPublishedByID(ctx context.Context, id string) (*eventdomain.Event, error) {
+	return f.GetByID(ctx, id)
+}
 func (f *handlerEventRepo) Update(context.Context, *eventdomain.Event) error { return nil }
 func (f *handlerEventRepo) Delete(context.Context, string) error             { return nil }
 

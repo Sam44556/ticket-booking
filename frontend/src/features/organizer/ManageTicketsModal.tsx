@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Plus, Edit, Trash2 } from 'lucide-react';
 import { useEventTickets } from '../events/hooks';
-import { useCreateTicketType, useDeleteTicketType } from './hooks';
+import { useDeleteTicketType } from './hooks';
 import { Modal } from '../../components/ui/Modal';
 import { Button } from '../../components/ui/Button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../../components/ui/Table';

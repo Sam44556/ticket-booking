@@ -1,9 +1,8 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Plus, Calendar, DollarSign, Users, Ticket } from 'lucide-react';
+import { Plus, Calendar, DollarSign, Ticket } from 'lucide-react';
 import { useEvents } from '../events/hooks';
 import { useBalance } from './hooks';
-import { useAuthStore } from '../../store/authStore';
 import { Layout } from '../../components/layout/Layout';
 import { Card, CardContent, CardHeader, CardTitle } from '../../components/ui/Card';
 import { Button } from '../../components/ui/Button';
@@ -15,7 +14,6 @@ import { CreateEventForm } from './CreateEventForm';
 import { ManageTicketsModal } from './ManageTicketsModal';
 
 export function OrganizerDashboard() {
-  const { user } = useAuthStore();
   const { data: eventsData, isLoading } = useEvents();
   const { data: balance } = useBalance();
   

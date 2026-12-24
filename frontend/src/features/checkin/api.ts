@@ -1,14 +1,26 @@
 import api from '../../lib/axios';
-import { CheckIn, ScanTicketRequest } from '../../types/api';
+import type { CheckIn, ScanTicketRequest } from '../../types/api';
 
 export const checkinApi = {
   scanTicket: async (data: ScanTicketRequest): Promise<CheckIn> => {
-    const response = await api.post<CheckIn>('/check-ins/scan', data);
-    return response.data;
+    const response = await api.post<CheckIn & { checkedInAt?: string }>('/check-ins/scan', {
+      qr_code: data.ticketIdentifier,
+    });
+    return {
+      ...response.data,
+      scannedAt: response.data.checkedInAt ?? response.data.scannedAt,
+      status: 'checked_in',
+    };
   },
 
   getMyCheckIns: async (eventId?: string): Promise<CheckIn[]> => {
-    const response = await api.get<CheckIn[]>('/check-ins/my-scans', { params: { eventId } });
-    return response.data;
+    const response = await api.get<Array<CheckIn & { checkedInAt?: string }>>('/check-ins', {
+      params: eventId ? { event_id: eventId } : undefined,
+    });
+    return (response.data ?? []).map((checkIn) => ({
+      ...checkIn,
+      scannedAt: checkIn.checkedInAt ?? checkIn.scannedAt,
+      status: 'checked_in',
+    }));
   },
 };

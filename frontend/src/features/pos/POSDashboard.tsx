@@ -3,7 +3,6 @@ import { DollarSign, ShoppingCart } from 'lucide-react';
 import { usePOSSales, useCreatePOSSale } from './hooks';
 import { usePOSStaff } from '../organizer/hooks';
 import { useEventTickets } from '../events/hooks';
-import { useAuthStore } from '../../store/authStore';
 import { Layout } from '../../components/layout/Layout';
 import { Card, CardContent, CardHeader, CardTitle } from '../../components/ui/Card';
 import { Button } from '../../components/ui/Button';
@@ -12,7 +11,6 @@ import { LoadingSpinner } from '../../components/shared/LoadingSpinner';
 import { formatDateTime, formatCurrency } from '../../utils/format';
 
 export function POSDashboard() {
-  const { user } = useAuthStore();
   const { data: sales, isLoading: salesLoading } = usePOSSales();
   const { data: staff, isLoading: staffLoading } = usePOSStaff();
   const { mutate: createSale, isPending: isCreating } = useCreatePOSSale();
@@ -27,8 +25,7 @@ export function POSDashboard() {
 
   const handleQuantityChange = (ticketId: string, quantity: number) => {
     if (quantity <= 0) {
-      const { [ticketId]: _, ...rest } = cart;
-      setCart(rest);
+      setCart(Object.fromEntries(Object.entries(cart).filter(([id]) => id !== ticketId)));
     } else {
       setCart({ ...cart, [ticketId]: quantity });
     }

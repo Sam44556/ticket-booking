@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { paymentsApi } from './api';
-import { CreatePaymentRequest, ProcessPaymentRequest } from '../../types/api';
+import type { CreatePaymentRequest, ProcessPaymentRequest } from '../../types/api';
 
 export function useCreatePayment() {
   const queryClient = useQueryClient();

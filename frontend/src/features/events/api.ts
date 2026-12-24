@@ -1,31 +1,107 @@
 import api from '../../lib/axios';
-import { Event, CreateEventRequest, UpdateEventRequest, TicketType } from '../../types/api';
-import { PaginatedResponse, PaginationParams } from '../../types/common';
+import type { Event, CreateEventRequest, UpdateEventRequest, TicketType } from '../../types/api';
+import type { PaginatedResponse, PaginationParams } from '../../types/common';
+
+type BackendEvent = Omit<Event, 'name' | 'venue' | 'startDate' | 'endDate'> & {
+  title: string;
+  venueName: string;
+  venueAddress: string;
+  startsAt: string;
+  endsAt: string;
+  eventImage?: string;
+};
+
+function mapEvent(event: BackendEvent): Event {
+  return {
+    ...event,
+    name: event.title,
+    venue: event.venueName,
+    venueAddress: event.venueAddress,
+    startDate: event.startsAt,
+    endDate: event.endsAt,
+    imageUrl: event.eventImage,
+  };
+}
+
+function mapTicket(ticket: Record<string, unknown>): TicketType {
+  const quantity = Number(ticket.quantityTotal ?? ticket.quantity ?? 0);
+  const sold = Number(ticket.quantitySold ?? 0);
+  const reserved = Number(ticket.quantityReserved ?? 0);
+
+  return {
+    id: String(ticket.id ?? ''),
+    eventId: String(ticket.eventId ?? ''),
+    name: String(ticket.name ?? 'Ticket'),
+    description: String(ticket.description ?? ''),
+    priceInCents: Number(ticket.priceInCents ?? ticket.price ?? 0),
+    quantity,
+    quantitySold: sold + reserved,
+    salesStartDate: String(ticket.salesStartsAt ?? ticket.salesStartDate ?? ''),
+    salesEndDate: String(ticket.salesEndsAt ?? ticket.salesEndDate ?? ''),
+    createdAt: String(ticket.createdAt ?? ''),
+    updatedAt: String(ticket.updatedAt ?? ''),
+  };
+}
 
 export const eventsApi = {
   getEvents: async (params?: PaginationParams): Promise<PaginatedResponse<Event>> => {
-    const response = await api.get<PaginatedResponse<Event>>('/events', { params });
-    return response.data;
+    const response = await api.get<BackendEvent[] | { data: BackendEvent[]; pagination?: PaginatedResponse<Event>['pagination'] }>(
+      '/events',
+      { params }
+    );
+    const pageData = Array.isArray(response.data) ? undefined : response.data;
+    const events = pageData?.data ?? response.data as BackendEvent[];
+    const mapped = (events ?? []).map(mapEvent);
+    const page = params?.page ?? 1;
+    const limit = params?.limit ?? Math.max(mapped.length, 1);
+
+    return {
+      data: mapped,
+      pagination: {
+        page: pageData?.pagination?.page ?? page,
+        limit: pageData?.pagination?.limit ?? limit,
+        totalPages: pageData?.pagination?.totalPages ?? Math.max(1, Math.ceil(mapped.length / limit)),
+        totalItems: pageData?.pagination?.totalItems ?? mapped.length,
+      },
+    };
   },
 
   getEvent: async (id: string): Promise<Event> => {
-    const response = await api.get<Event>(`/events/${id}`);
-    return response.data;
+    const response = await api.get<BackendEvent>(`/events/${id}`);
+    return mapEvent(response.data);
   },
 
   getEventTickets: async (eventId: string): Promise<TicketType[]> => {
-    const response = await api.get<TicketType[]>(`/events/${eventId}/tickets`);
-    return response.data;
+    const response = await api.get<Record<string, unknown>[]>(`/events/${eventId}/tickets`);
+    return (response.data ?? []).map(mapTicket);
   },
 
   createEvent: async (data: CreateEventRequest): Promise<Event> => {
-    const response = await api.post<Event>('/events', data);
-    return response.data;
+    const response = await api.post<BackendEvent>('/events', {
+      title: data.name,
+      description: data.description,
+      category: data.category,
+      venue_name: data.venue,
+      venue_address: data.venueAddress,
+      starts_at: new Date(data.startDate).toISOString(),
+      ends_at: new Date(data.endDate).toISOString(),
+      event_image: data.imageUrl || '',
+    });
+    return mapEvent(response.data);
   },
 
   updateEvent: async (id: string, data: UpdateEventRequest): Promise<Event> => {
-    const response = await api.put<Event>(`/events/${id}`, data);
-    return response.data;
+    const response = await api.put<BackendEvent>(`/events/${id}`, {
+      title: data.name,
+      description: data.description,
+      category: data.category,
+      venue_name: data.venue,
+      venue_address: data.venueAddress,
+      starts_at: data.startDate ? new Date(data.startDate).toISOString() : undefined,
+      ends_at: data.endDate ? new Date(data.endDate).toISOString() : undefined,
+      event_image: data.imageUrl || '',
+    });
+    return mapEvent(response.data);
   },
 
   deleteEvent: async (id: string): Promise<void> => {

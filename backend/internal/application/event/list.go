@@ -26,6 +26,9 @@ func (uc *ListUseCase) Execute(
 	ctx context.Context,
 	userID string,
 ) ([]*eventdomain.Event, error) {
+	if userID == "" {
+		return uc.events.GetPublished(ctx)
+	}
 
 	// 1. Find the approved organizer.
 	org, err := getApprovedOrganizer(ctx, uc.organizers, userID)

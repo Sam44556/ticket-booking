@@ -209,6 +209,7 @@ func main() {
 		createTicketUseCase,
 		getTicketUseCase,
 		listTicketUseCase,
+		ticketapp.NewListBookingTicketsUseCase(ticketRepo),
 		updateTicketUseCase,
 		deleteTicketUseCase,
 	)

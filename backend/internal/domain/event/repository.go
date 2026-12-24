@@ -8,6 +8,8 @@ type Repository interface {
 	GetByID(ctx context.Context, id string) (*Event, error)
 
 	GetByOrganizerID(ctx context.Context, organizerID string) ([]*Event, error)
+	GetPublished(ctx context.Context) ([]*Event, error)
+	GetPublishedByID(ctx context.Context, id string) (*Event, error)
 
 	Update(ctx context.Context, event *Event) error
 
