@@ -1,6 +1,8 @@
 package event
 
 import (
+	"errors"
+	"log"
 	"net/http"
 
 	"github.com/Sam44556/ticket-booking/backend/internal/application/event"
@@ -38,6 +40,30 @@ func NewHandler(
 		publish: publish,
 		cancel:  cancel,
 		delete:  delete,
+	}
+}
+
+func respondEventError(c *gin.Context, err error) {
+	switch {
+	case errors.Is(err, event.ErrOrganizerNotFound):
+		response.NotFound(c, "Organizer account not found")
+	case errors.Is(err, event.ErrOrganizerNotApproved):
+		response.Forbidden(c, "Organizer approval required")
+	case errors.Is(err, event.ErrUnauthorized):
+		response.Forbidden(c, "Access denied")
+	case errors.Is(err, event.ErrEventNotFound), errors.Is(err, eventdomain.ErrEventNotFound):
+		response.NotFound(c, "Event not found")
+	case errors.Is(err, event.ErrInvalidInput):
+		response.ValidationFail(c, err.Error())
+	case errors.Is(err, event.ErrCannotDeletePublishedEvent):
+		response.Fail(c, http.StatusBadRequest, "CANNOT_DELETE", "Cannot delete published event")
+	case errors.Is(err, eventdomain.ErrInvalidStatus),
+		errors.Is(err, eventdomain.ErrEventCannotBePublished),
+		errors.Is(err, eventdomain.ErrEventCannotBeCancelled):
+		response.Fail(c, http.StatusBadRequest, "INVALID_STATUS", "Event cannot change status in its current state")
+	default:
+		log.Printf("event handler internal error: %v", err)
+		response.InternalServerError(c)
 	}
 }
 
@@ -83,35 +109,11 @@ func (h *Handler) Create(c *gin.Context) {
 
 	newEvent, err := h.create.Execute(c.Request.Context(), input)
 	if err != nil {
-		if err == event.ErrOrganizerNotFound {
-			response.NotFound(c, "Organizer account not found")
-			return
-		}
-		if err == event.ErrUnauthorized {
-			response.Forbidden(c, "Organizer approval required")
-			return
-		}
-		response.InternalServerError(c)
+		respondEventError(c, err)
 		return
 	}
 
-	res := eventdto.EventResponse{
-		ID:           newEvent.ID,
-		OrganizerID:  newEvent.OrganizerID,
-		Title:        newEvent.Title,
-		Description:  newEvent.Description,
-		Category:     string(newEvent.Category),
-		VenueName:    newEvent.VenueName,
-		VenueAddress: newEvent.VenueAddress,
-		StartsAt:     newEvent.StartsAt,
-		EndsAt:       newEvent.EndsAt,
-		EventImage:   newEvent.EventImage,
-		Status:       string(newEvent.Status),
-		CreatedAt:    newEvent.CreatedAt,
-		UpdatedAt:    newEvent.UpdatedAt,
-	}
-
-	response.Created(c, "Event created successfully", res)
+	response.Created(c, "Event created successfully", mapEventToResponse(newEvent))
 }
 
 // Get godoc
@@ -129,10 +131,8 @@ func (h *Handler) Create(c *gin.Context) {
 // @Failure      500 {object} response.ErrorResponse "Internal server error"
 // @Router       /events/{id} [get]
 func (h *Handler) Get(c *gin.Context) {
-	userID, ok := middleware.GetUserID(c)
-	if !ok {
-		userID = ""
-	}
+	userID, _ := middleware.GetUserID(c)
+	userRole, _ := middleware.GetUserRole(c)
 
 	eventID := c.Param("id")
 	if eventID == "" {
@@ -140,35 +140,18 @@ func (h *Handler) Get(c *gin.Context) {
 		return
 	}
 
-	evt, err := h.get.Execute(c.Request.Context(), userID, eventID)
+	evt, err := h.get.Execute(c.Request.Context(), userID, userRole, eventID)
 	if err != nil {
-		if err == event.ErrOrganizerNotFound {
-			response.NotFound(c, "Organizer account not found")
-			return
-		}
-		if err == event.ErrUnauthorized {
-			response.Forbidden(c, "Organizer approval required")
-			return
-		}
-		if err == event.ErrEventNotFound {
-			response.NotFound(c, "Event not found")
-			return
-		}
-		if err == event.ErrUnauthorized {
-			response.Forbidden(c, "Access denied")
-			return
-		}
-		response.InternalServerError(c)
+		respondEventError(c, err)
 		return
 	}
 
-	res := mapEventToResponse(evt)
-	response.OK(c, "Event retrieved successfully", res)
+	response.OK(c, "Event retrieved successfully", mapEventToResponse(evt))
 }
 
 // List godoc
 // @Summary      List events
-// @Description  Returns all events for the authenticated organizer
+// @Description  Returns events for the authenticated organizer or published events for other callers
 // @Tags         Events
 // @Produce      json
 // @Security     BearerAuth
@@ -179,26 +162,38 @@ func (h *Handler) Get(c *gin.Context) {
 // @Failure      500 {object} response.ErrorResponse "Internal server error"
 // @Router       /events [get]
 func (h *Handler) List(c *gin.Context) {
-	userID, ok := middleware.GetUserID(c)
-	if !ok {
-		userID = ""
-	}
+	userID, _ := middleware.GetUserID(c)
+	userRole, _ := middleware.GetUserRole(c)
 
-	events, err := h.list.Execute(c.Request.Context(), userID)
+	events, err := h.list.Execute(c.Request.Context(), userID, userRole)
 	if err != nil {
-		if err == event.ErrOrganizerNotFound {
-			response.NotFound(c, "Organizer account not found")
-			return
-		}
-		if err == event.ErrUnauthorized {
-			response.Forbidden(c, "Organizer approval required")
-			return
-		}
-		response.InternalServerError(c)
+		respondEventError(c, err)
 		return
 	}
 
-	var items []eventdto.EventResponse
+	items := make([]eventdto.EventResponse, 0, len(events))
+	for _, evt := range events {
+		items = append(items, mapEventToResponse(evt))
+	}
+
+	response.OK(c, "Events retrieved successfully", items)
+}
+
+// ListMine returns all events belonging to the authenticated approved organizer.
+func (h *Handler) ListMine(c *gin.Context) {
+	userID, ok := middleware.GetUserID(c)
+	if !ok {
+		response.Unauthorized(c, "Authentication required")
+		return
+	}
+
+	events, err := h.list.Execute(c.Request.Context(), userID, "organizer")
+	if err != nil {
+		respondEventError(c, err)
+		return
+	}
+
+	items := make([]eventdto.EventResponse, 0, len(events))
 	for _, evt := range events {
 		items = append(items, mapEventToResponse(evt))
 	}
@@ -256,28 +251,11 @@ func (h *Handler) Update(c *gin.Context) {
 
 	updatedEvent, err := h.update.Execute(c.Request.Context(), input)
 	if err != nil {
-		if err == event.ErrOrganizerNotFound {
-			response.NotFound(c, "Organizer account not found")
-			return
-		}
-		if err == event.ErrUnauthorized {
-			response.Forbidden(c, "Organizer approval required")
-			return
-		}
-		if err == event.ErrEventNotFound {
-			response.NotFound(c, "Event not found")
-			return
-		}
-		if err == event.ErrUnauthorized {
-			response.Forbidden(c, "Access denied")
-			return
-		}
-		response.InternalServerError(c)
+		respondEventError(c, err)
 		return
 	}
 
-	res := mapEventToResponse(updatedEvent)
-	response.OK(c, "Event updated successfully", res)
+	response.OK(c, "Event updated successfully", mapEventToResponse(updatedEvent))
 }
 
 // Publish godoc
@@ -309,32 +287,11 @@ func (h *Handler) Publish(c *gin.Context) {
 
 	publishedEvent, err := h.publish.Execute(c.Request.Context(), userID, eventID)
 	if err != nil {
-		if err == event.ErrOrganizerNotFound {
-			response.NotFound(c, "Organizer account not found")
-			return
-		}
-		if err == event.ErrUnauthorized {
-			response.Forbidden(c, "Organizer approval required")
-			return
-		}
-		if err == event.ErrEventNotFound {
-			response.NotFound(c, "Event not found")
-			return
-		}
-		if err == event.ErrUnauthorized {
-			response.Forbidden(c, "Access denied")
-			return
-		}
-		if err == eventdomain.ErrInvalidStatus {
-			response.Fail(c, http.StatusBadRequest, "INVALID_STATUS", "Event cannot be published in current status")
-			return
-		}
-		response.InternalServerError(c)
+		respondEventError(c, err)
 		return
 	}
 
-	res := mapEventToResponse(publishedEvent)
-	response.OK(c, "Event published successfully", res)
+	response.OK(c, "Event published successfully", mapEventToResponse(publishedEvent))
 }
 
 // Cancel godoc
@@ -366,32 +323,11 @@ func (h *Handler) Cancel(c *gin.Context) {
 
 	cancelledEvent, err := h.cancel.Execute(c.Request.Context(), userID, eventID)
 	if err != nil {
-		if err == event.ErrOrganizerNotFound {
-			response.NotFound(c, "Organizer account not found")
-			return
-		}
-		if err == event.ErrUnauthorized {
-			response.Forbidden(c, "Organizer approval required")
-			return
-		}
-		if err == event.ErrEventNotFound {
-			response.NotFound(c, "Event not found")
-			return
-		}
-		if err == event.ErrUnauthorized {
-			response.Forbidden(c, "Access denied")
-			return
-		}
-		if err == eventdomain.ErrInvalidStatus {
-			response.Fail(c, http.StatusBadRequest, "INVALID_STATUS", "Event cannot be cancelled in current status")
-			return
-		}
-		response.InternalServerError(c)
+		respondEventError(c, err)
 		return
 	}
 
-	res := mapEventToResponse(cancelledEvent)
-	response.OK(c, "Event cancelled successfully", res)
+	response.OK(c, "Event cancelled successfully", mapEventToResponse(cancelledEvent))
 }
 
 // Delete godoc
@@ -421,29 +357,8 @@ func (h *Handler) Delete(c *gin.Context) {
 		return
 	}
 
-	err := h.delete.Execute(c.Request.Context(), userID, eventID)
-	if err != nil {
-		if err == event.ErrOrganizerNotFound {
-			response.NotFound(c, "Organizer account not found")
-			return
-		}
-		if err == event.ErrUnauthorized {
-			response.Forbidden(c, "Organizer approval required")
-			return
-		}
-		if err == event.ErrEventNotFound {
-			response.NotFound(c, "Event not found")
-			return
-		}
-		if err == event.ErrUnauthorized {
-			response.Forbidden(c, "Access denied")
-			return
-		}
-		if err == event.ErrCannotDeletePublishedEvent {
-			response.Fail(c, http.StatusBadRequest, "CANNOT_DELETE", "Cannot delete published event")
-			return
-		}
-		response.InternalServerError(c)
+	if err := h.delete.Execute(c.Request.Context(), userID, eventID); err != nil {
+		respondEventError(c, err)
 		return
 	}
 

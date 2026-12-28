@@ -1,12 +1,15 @@
 package payment
 
 import (
+	"errors"
+	"log"
 	"net/http"
 
-	paymentdomain "github.com/Sam44556/ticket-booking/backend/internal/domain/payment"
 	"github.com/Sam44556/ticket-booking/backend/internal/application/payment"
 	paymentdto "github.com/Sam44556/ticket-booking/backend/internal/delivery/http/dto/payment"
 	"github.com/Sam44556/ticket-booking/backend/internal/delivery/http/response"
+	bookingdomain "github.com/Sam44556/ticket-booking/backend/internal/domain/booking"
+	paymentdomain "github.com/Sam44556/ticket-booking/backend/internal/domain/payment"
 	"github.com/gin-gonic/gin"
 )
 
@@ -55,29 +58,36 @@ func (h *Handler) Create(c *gin.Context) {
 
 	input := payment.CreatePaymentInput{
 		BookingID:      req.BookingID,
-		Method: paymentdomain.Method(req.Method),	}
+		Method:         paymentdomain.Method(req.Method),
+		IdempotencyKey: req.IdempotencyKey,
+	}
 
 	output, err := h.create.Execute(c.Request.Context(), input)
 	if err != nil {
-		if err == payment.ErrBookingNotPayable {
-			response.Fail(c, http.StatusBadRequest, "ERROR", "Booking cannot be paid")
-			return
-		}
-		if err == payment.ErrBookingExpired {
-			response.Fail(c, http.StatusBadRequest, "ERROR", "Booking has expired")
-			return
-		}
-		if err == payment.ErrInvalidPaymentMethod {
+		switch {
+		case errors.Is(err, bookingdomain.ErrBookingNotFound):
+			response.NotFound(c, "Booking not found")
+		case errors.Is(err, payment.ErrBookingNotPayable):
+			response.Fail(c, http.StatusBadRequest, "BOOKING_NOT_PAYABLE", "Booking cannot be paid")
+		case errors.Is(err, payment.ErrBookingExpired):
+			response.Fail(c, http.StatusBadRequest, "BOOKING_EXPIRED", "Booking has expired")
+		case errors.Is(err, payment.ErrInvalidPaymentMethod), errors.Is(err, paymentdomain.ErrInvalidPaymentMethod):
 			response.ValidationFail(c, "Invalid payment method")
-			return
+		case errors.Is(err, paymentdomain.ErrBookingAlreadyPaid), errors.Is(err, paymentdomain.ErrPaymentAlreadyExists):
+			response.Fail(c, http.StatusConflict, "PAYMENT_CONFLICT", "A payment already exists for this booking")
+		default:
+			log.Printf("payment handler create error: %v", err)
+			response.InternalServerError(c)
 		}
-		response.InternalServerError(c)
 		return
 	}
 
 	res := paymentdto.PaymentResponse{
 		ID:        output.PaymentID,
+		BookingID: req.BookingID,
+		Method:    req.Method,
 		Amount:    output.Amount,
+		Currency:  "ETB",
 		Status:    string(output.Status),
 		CreatedAt: output.CreatedAt,
 	}
@@ -107,19 +117,25 @@ func (h *Handler) Process(c *gin.Context) {
 
 	output, err := h.process.Execute(c.Request.Context(), input)
 	if err != nil {
-		if err == payment.ErrPaymentNotPending {
-			response.Fail(c, http.StatusBadRequest, "ERROR", "Payment is not pending")
-			return
+		switch {
+		case errors.Is(err, paymentdomain.ErrPaymentNotFound):
+			response.NotFound(c, "Payment not found")
+		case errors.Is(err, bookingdomain.ErrBookingNotFound):
+			response.NotFound(c, "Booking not found")
+		case errors.Is(err, payment.ErrPaymentNotPending):
+			response.Fail(c, http.StatusBadRequest, "PAYMENT_NOT_PENDING", "Payment is not pending")
+		case errors.Is(err, payment.ErrBookingExpired):
+			response.Fail(c, http.StatusBadRequest, "BOOKING_EXPIRED", "Booking has expired")
+		default:
+			log.Printf("payment handler process error: %v", err)
+			response.InternalServerError(c)
 		}
-		if err == payment.ErrBookingExpired {
-			response.Fail(c, http.StatusBadRequest, "ERROR", "Booking has expired")
-			return
-		}
-		response.InternalServerError(c)
 		return
 	}
 
-	res := paymentdto.PaymentResponse{		Status:    string(output.Status),
+	res := paymentdto.PaymentResponse{
+		ID:        output.PaymentID,
+		Status:    string(output.Status),
 		UpdatedAt: output.UpdatedAt,
 	}
 
@@ -144,10 +160,15 @@ func (h *Handler) Get(c *gin.Context) {
 		return
 	}
 
-	input := payment.GetPaymentInput{	}
+	input := payment.GetPaymentInput{PaymentID: paymentID}
 
 	output, err := h.get.Execute(c.Request.Context(), input)
 	if err != nil {
+		if errors.Is(err, paymentdomain.ErrPaymentNotFound) {
+			response.NotFound(c, "Payment not found")
+			return
+		}
+		log.Printf("payment handler get error: %v", err)
 		response.InternalServerError(c)
 		return
 	}
@@ -175,7 +196,10 @@ func (h *Handler) Get(c *gin.Context) {
 // @Failure      500 {object} response.ErrorResponse "Internal server error"
 // @Router       /bookings/{bookingId}/payments [get]
 func (h *Handler) List(c *gin.Context) {
-	bookingID := c.Param("bookingId")
+	bookingID := c.Param("id")
+	if bookingID == "" {
+		bookingID = c.Param("bookingId")
+	}
 	if bookingID == "" {
 		response.Fail(c, http.StatusBadRequest, "ERROR", "Booking ID required")
 		return
@@ -189,11 +213,12 @@ func (h *Handler) List(c *gin.Context) {
 
 	output, err := h.list.Execute(c.Request.Context(), input)
 	if err != nil {
+		log.Printf("payment handler list error: %v", err)
 		response.InternalServerError(c)
 		return
 	}
 
-	var items []paymentdto.PaymentResponse
+	items := make([]paymentdto.PaymentResponse, 0, len(output.Payments))
 	for _, pmt := range output.Payments {
 		items = append(items, paymentdto.PaymentResponse{
 			ID:        pmt.ID,
@@ -226,19 +251,25 @@ func (h *Handler) Refund(c *gin.Context) {
 		return
 	}
 
-	input := payment.RefundPaymentInput{	}
+	input := payment.RefundPaymentInput{PaymentID: paymentID}
 
 	output, err := h.refund.Execute(c.Request.Context(), input)
 	if err != nil {
-		if err == payment.ErrPaymentNotRefundable {
-			response.Fail(c, http.StatusBadRequest, "ERROR", "Payment cannot be refunded")
-			return
+		switch {
+		case errors.Is(err, paymentdomain.ErrPaymentNotFound):
+			response.NotFound(c, "Payment not found")
+		case errors.Is(err, payment.ErrPaymentNotRefundable):
+			response.Fail(c, http.StatusBadRequest, "PAYMENT_NOT_REFUNDABLE", "Payment cannot be refunded")
+		default:
+			log.Printf("payment handler refund error: %v", err)
+			response.InternalServerError(c)
 		}
-		response.InternalServerError(c)
 		return
 	}
 
-	res := paymentdto.PaymentResponse{		Status:    string(output.Status),
+	res := paymentdto.PaymentResponse{
+		ID:        output.PaymentID,
+		Status:    string(output.Status),
 		UpdatedAt: output.UpdatedAt,
 	}
 

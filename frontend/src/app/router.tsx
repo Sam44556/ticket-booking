@@ -1,93 +1,191 @@
+import { Suspense, type ReactNode } from 'react';
 import { createBrowserRouter } from 'react-router-dom';
-import { LoginPage } from '../features/auth/LoginPage';
-import { RegisterPage } from '../features/auth/RegisterPage';
-import { EventsPage } from '../features/events/EventsPage';
-import { EventDetailPage } from '../features/events/EventDetailPage';
-import { BookingDetailPage } from '../features/bookings/BookingDetailPage';
-import { TicketsPage } from '../features/tickets/TicketsPage';
 import { ProtectedRoute } from '../components/shared/ProtectedRoute';
-import { HomePage } from '../features/home/HomePage';
-import { AttendeeDashboard } from '../features/attendee/AttendeeDashboard';
-import { OrganizerDashboard } from '../features/organizer/OrganizerDashboard';
-import { POSDashboard } from '../features/pos/POSDashboard';
-import { ScannerDashboard } from '../features/checkin/ScannerDashboard';
-import { AdminDashboard } from '../features/admin/AdminDashboard';
-import { Layout } from '../components/layout/Layout';
+import { LoadingSpinner } from '../components/shared/LoadingSpinner';
+import { RoleHomeRoute } from './RoleHomeRoute';
+import {
+  AdminDashboard,
+  AttendeeDashboard,
+  BookingDetailPage,
+  BookingsPage,
+  CheckInHistoryPage,
+  EventDetailPage,
+  EventsPage,
+  LoginPage,
+  OrganizerApplicationPage,
+  OrganizerApprovalGate,
+  OrganizerApprovalsPage,
+  OrganizerBalancePage,
+  OrganizerDashboard,
+  OrganizerEventsPage,
+  OrganizerStaffPage,
+  POSDashboard,
+  POSSalesPage,
+  POSSellPage,
+  PayoutApprovalsPage,
+  RegisterPage,
+  ScannerDashboard,
+  TicketsPage,
+} from './lazyPages';
+
+function withSuspense(element: ReactNode) {
+  return <Suspense fallback={<LoadingSpinner />}>{element}</Suspense>;
+}
 
 export const router = createBrowserRouter([
   {
     path: '/',
-    element: <Layout mainClassName="home-main"><HomePage /></Layout>,
+    element: <RoleHomeRoute />,
   },
   {
     path: '/login',
-    element: <LoginPage />,
+    element: withSuspense(<LoginPage />),
   },
   {
     path: '/register',
-    element: <RegisterPage />,
+    element: withSuspense(<RegisterPage />),
   },
   {
     path: '/events',
-    element: <EventsPage />,
+    element: withSuspense(<EventsPage />),
   },
   {
     path: '/events/:id',
-    element: <EventDetailPage />,
+    element: withSuspense(<EventDetailPage />),
   },
   {
     path: '/bookings/:id',
-    element: (
-      <ProtectedRoute allowedRoles={['attendee']}>
+    element: withSuspense(
+      <ProtectedRoute allowedRoles={['customer']}>
         <BookingDetailPage />
       </ProtectedRoute>
     ),
   },
   {
     path: '/tickets',
-    element: (
-      <ProtectedRoute allowedRoles={['attendee']}>
+    element: withSuspense(
+      <ProtectedRoute allowedRoles={['customer']}>
         <TicketsPage />
       </ProtectedRoute>
     ),
   },
   {
     path: '/attendee/dashboard',
-    element: (
-      <ProtectedRoute allowedRoles={['attendee']}>
+    element: withSuspense(
+      <ProtectedRoute allowedRoles={['customer']}>
         <AttendeeDashboard />
       </ProtectedRoute>
     ),
   },
   {
+    path: '/attendee/bookings',
+    element: withSuspense(
+      <ProtectedRoute allowedRoles={['customer']}>
+        <BookingsPage />
+      </ProtectedRoute>
+    ),
+  },
+  {
     path: '/organizer/dashboard',
-    element: (
+    element: withSuspense(
       <ProtectedRoute allowedRoles={['organizer']}>
-        <OrganizerDashboard />
+        <OrganizerApprovalGate><OrganizerDashboard /></OrganizerApprovalGate>
+      </ProtectedRoute>
+    ),
+  },
+  {
+    path: '/organizer/events',
+    element: withSuspense(
+      <ProtectedRoute allowedRoles={['organizer']}>
+        <OrganizerApprovalGate><OrganizerEventsPage /></OrganizerApprovalGate>
+      </ProtectedRoute>
+    ),
+  },
+  {
+    path: '/organizer/balance',
+    element: withSuspense(
+      <ProtectedRoute allowedRoles={['organizer']}>
+        <OrganizerApprovalGate><OrganizerBalancePage /></OrganizerApprovalGate>
+      </ProtectedRoute>
+    ),
+  },
+  {
+    path: '/organizer/staff',
+    element: withSuspense(
+      <ProtectedRoute allowedRoles={['organizer']}>
+        <OrganizerApprovalGate><OrganizerStaffPage /></OrganizerApprovalGate>
+      </ProtectedRoute>
+    ),
+  },
+  {
+    path: '/organizer/application',
+    element: withSuspense(
+      <ProtectedRoute>
+        <OrganizerApplicationPage />
       </ProtectedRoute>
     ),
   },
   {
     path: '/pos/dashboard',
-    element: (
+    element: withSuspense(
       <ProtectedRoute allowedRoles={['pos_operator']}>
         <POSDashboard />
       </ProtectedRoute>
     ),
   },
   {
+    path: '/pos/sell',
+    element: withSuspense(
+      <ProtectedRoute allowedRoles={['pos_operator']}>
+        <POSSellPage />
+      </ProtectedRoute>
+    ),
+  },
+  {
+    path: '/pos/sales',
+    element: withSuspense(
+      <ProtectedRoute allowedRoles={['pos_operator']}>
+        <POSSalesPage />
+      </ProtectedRoute>
+    ),
+  },
+  {
     path: '/scanner/dashboard',
-    element: (
+    element: withSuspense(
       <ProtectedRoute allowedRoles={['scanner']}>
         <ScannerDashboard />
       </ProtectedRoute>
     ),
   },
   {
+    path: '/scanner/history',
+    element: withSuspense(
+      <ProtectedRoute allowedRoles={['scanner']}>
+        <CheckInHistoryPage />
+      </ProtectedRoute>
+    ),
+  },
+  {
     path: '/admin/dashboard',
-    element: (
+    element: withSuspense(
       <ProtectedRoute allowedRoles={['admin']}>
         <AdminDashboard />
+      </ProtectedRoute>
+    ),
+  },
+  {
+    path: '/admin/organizers',
+    element: withSuspense(
+      <ProtectedRoute allowedRoles={['admin']}>
+        <OrganizerApprovalsPage />
+      </ProtectedRoute>
+    ),
+  },
+  {
+    path: '/admin/payouts',
+    element: withSuspense(
+      <ProtectedRoute allowedRoles={['admin']}>
+        <PayoutApprovalsPage />
       </ProtectedRoute>
     ),
   },

@@ -25,8 +25,9 @@ func NewListUseCase(
 func (uc *ListUseCase) Execute(
 	ctx context.Context,
 	userID string,
+	userRole string,
 ) ([]*eventdomain.Event, error) {
-	if userID == "" {
+	if userID == "" || userRole != "organizer" {
 		return uc.events.GetPublished(ctx)
 	}
 

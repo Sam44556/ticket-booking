@@ -1,12 +1,14 @@
 package ticket
 
 import (
+	"errors"
 	"net/http"
 
 	"github.com/Sam44556/ticket-booking/backend/internal/application/ticket"
 	ticketdto "github.com/Sam44556/ticket-booking/backend/internal/delivery/http/dto/ticket"
 	"github.com/Sam44556/ticket-booking/backend/internal/delivery/http/middleware"
 	"github.com/Sam44556/ticket-booking/backend/internal/delivery/http/response"
+	ticketdomain "github.com/Sam44556/ticket-booking/backend/internal/domain/ticket"
 	"github.com/gin-gonic/gin"
 )
 
@@ -35,6 +37,59 @@ func NewHandler(
 		update:      update,
 		delete:      delete,
 	}
+}
+
+func toTicketTypeResponse(t *ticketdomain.TicketType) ticketdto.TicketTypeResponse {
+	return ticketdto.TicketTypeResponse{
+		ID:               t.ID,
+		EventID:          t.EventID,
+		Name:             t.Name,
+		Type:             string(t.Type),
+		Description:      t.Description,
+		Price:            t.Price,
+		Currency:         "ETB",
+		QuantityTotal:    t.QuantityTotal,
+		QuantitySold:     t.QuantitySold,
+		QuantityReserved: t.QuantityReserved,
+		Available:        t.AvailableQuantity(),
+		MaxPerOrder:      t.MaxPerOrder,
+		SalesStartsAt:    t.SalesStartsAt,
+		SalesEndsAt:      t.SalesEndsAt,
+		IsActive:         t.IsActive,
+	}
+}
+
+func respondTicketError(c *gin.Context, err error) {
+	switch {
+	case errors.Is(err, ticket.ErrOrganizerNotApproved):
+		response.Forbidden(c, "Organizer approval required")
+	case errors.Is(err, ticket.ErrUnauthorized):
+		response.Forbidden(c, "Access denied")
+	case errors.Is(err, ticket.ErrEventNotFound):
+		response.NotFound(c, "Event not found")
+	case errors.Is(err, ticket.ErrTicketTypeNotFound):
+		response.NotFound(c, "Ticket type not found")
+	case errors.Is(err, ticket.ErrInvalidInput):
+		response.ValidationFail(c, err.Error())
+	case errors.Is(err, ticket.ErrCannotDeleteTicketType):
+		response.Fail(c, http.StatusBadRequest, "ERROR", "Cannot delete ticket type with existing sales")
+	default:
+		response.InternalServerError(c)
+	}
+}
+
+func defaultTicketType(t string) string {
+	if t == "" {
+		return string(ticketdomain.TypeRegular)
+	}
+	return t
+}
+
+func defaultMaxPerOrder(maxPerOrder int) int {
+	if maxPerOrder <= 0 {
+		return 10
+	}
+	return maxPerOrder
 }
 
 func (h *Handler) ListBookingTickets(c *gin.Context) {
@@ -108,52 +163,25 @@ func (h *Handler) Create(c *gin.Context) {
 	}
 
 	input := ticket.CreateInput{
-		UserID:  userID,
-		EventID: eventID,
-		Name:    req.Name, Description: req.Description,
+		UserID:        userID,
+		EventID:       eventID,
+		Name:          req.Name,
+		Type:          defaultTicketType(req.Type),
+		Description:   req.Description,
 		Price:         req.Price,
 		QuantityTotal: req.QuantityTotal,
-		MaxPerOrder:   req.MaxPerOrder,
+		MaxPerOrder:   defaultMaxPerOrder(req.MaxPerOrder),
 		SalesStartsAt: req.SalesStartsAt,
 		SalesEndsAt:   req.SalesEndsAt,
 	}
 
 	newTicket, err := h.create.Execute(c.Request.Context(), input)
 	if err != nil {
-		if err == ticket.ErrUnauthorized {
-			response.NotFound(c, "Organizer account not found")
-			return
-		}
-		if err == ticket.ErrUnauthorized {
-			response.Forbidden(c, "Organizer approval required")
-			return
-		}
-		if err == ticket.ErrEventNotFound {
-			response.NotFound(c, "Event not found")
-			return
-		}
-		if err == ticket.ErrUnauthorized {
-			response.Forbidden(c, "Access denied")
-			return
-		}
-		response.InternalServerError(c)
+		respondTicketError(c, err)
 		return
 	}
 
-	res := ticketdto.TicketTypeResponse{
-		ID:      newTicket.ID,
-		EventID: newTicket.EventID,
-		Name:    newTicket.Name, Description: newTicket.Description,
-		Price:            newTicket.Price,
-		QuantityTotal:    newTicket.QuantityTotal,
-		QuantitySold:     newTicket.QuantitySold,
-		QuantityReserved: newTicket.QuantityReserved,
-		MaxPerOrder:      newTicket.MaxPerOrder,
-		SalesStartsAt:    newTicket.SalesStartsAt,
-		SalesEndsAt:      newTicket.SalesEndsAt,
-		IsActive:         newTicket.IsActive}
-
-	response.Created(c, "Operation successful", res)
+	response.Created(c, "Operation successful", toTicketTypeResponse(newTicket))
 }
 
 // Get godoc
@@ -170,10 +198,8 @@ func (h *Handler) Create(c *gin.Context) {
 // @Failure      500 {object} response.ErrorResponse "Internal server error"
 // @Router       /tickets/{id} [get]
 func (h *Handler) Get(c *gin.Context) {
-	userID, ok := middleware.GetUserID(c)
-	if !ok {
-		userID = ""
-	}
+	userID, _ := middleware.GetUserID(c)
+	userRole, _ := middleware.GetUserRole(c)
 
 	ticketTypeID := c.Param("id")
 	if ticketTypeID == "" {
@@ -181,42 +207,13 @@ func (h *Handler) Get(c *gin.Context) {
 		return
 	}
 
-	ticketType, err := h.get.Execute(c.Request.Context(), userID, ticketTypeID)
+	ticketType, err := h.get.Execute(c.Request.Context(), userID, userRole, ticketTypeID)
 	if err != nil {
-		if err == ticket.ErrUnauthorized {
-			response.NotFound(c, "Organizer account not found")
-			return
-		}
-		if err == ticket.ErrUnauthorized {
-			response.Forbidden(c, "Organizer approval required")
-			return
-		}
-		if err == ticket.ErrTicketTypeNotFound {
-			response.NotFound(c, "Ticket type not found")
-			return
-		}
-		if err == ticket.ErrUnauthorized {
-			response.Forbidden(c, "Access denied")
-			return
-		}
-		response.InternalServerError(c)
+		respondTicketError(c, err)
 		return
 	}
 
-	res := ticketdto.TicketTypeResponse{
-		ID:      ticketType.ID,
-		EventID: ticketType.EventID,
-		Name:    ticketType.Name, Description: ticketType.Description,
-		Price:            ticketType.Price,
-		QuantityTotal:    ticketType.QuantityTotal,
-		QuantitySold:     ticketType.QuantitySold,
-		QuantityReserved: ticketType.QuantityReserved,
-		MaxPerOrder:      ticketType.MaxPerOrder,
-		SalesStartsAt:    ticketType.SalesStartsAt,
-		SalesEndsAt:      ticketType.SalesEndsAt,
-		IsActive:         ticketType.IsActive}
-
-	response.OK(c, "Operation successful", res)
+	response.OK(c, "Operation successful", toTicketTypeResponse(ticketType))
 }
 
 // List godoc
@@ -232,10 +229,8 @@ func (h *Handler) Get(c *gin.Context) {
 // @Failure      500 {object} response.ErrorResponse "Internal server error"
 // @Router       /tickets [get]
 func (h *Handler) List(c *gin.Context) {
-	userID, ok := middleware.GetUserID(c)
-	if !ok {
-		userID = ""
-	}
+	userID, _ := middleware.GetUserID(c)
+	userRole, _ := middleware.GetUserRole(c)
 
 	eventID := c.Param("eventId")
 	if eventID == "" {
@@ -246,42 +241,15 @@ func (h *Handler) List(c *gin.Context) {
 		return
 	}
 
-	tickets, err := h.list.Execute(c.Request.Context(), userID, eventID)
+	tickets, err := h.list.Execute(c.Request.Context(), userID, userRole, eventID)
 	if err != nil {
-		if err == ticket.ErrUnauthorized {
-			response.NotFound(c, "Organizer account not found")
-			return
-		}
-		if err == ticket.ErrUnauthorized {
-			response.Forbidden(c, "Organizer approval required")
-			return
-		}
-		if err == ticket.ErrEventNotFound {
-			response.NotFound(c, "Event not found")
-			return
-		}
-		if err == ticket.ErrUnauthorized {
-			response.Forbidden(c, "Access denied")
-			return
-		}
-		response.InternalServerError(c)
+		respondTicketError(c, err)
 		return
 	}
 
-	var items []ticketdto.TicketTypeResponse
+	items := make([]ticketdto.TicketTypeResponse, 0, len(tickets))
 	for _, t := range tickets {
-		items = append(items, ticketdto.TicketTypeResponse{
-			ID:      t.ID,
-			EventID: t.EventID,
-			Name:    t.Name, Description: t.Description,
-			Price:            t.Price,
-			QuantityTotal:    t.QuantityTotal,
-			QuantitySold:     t.QuantitySold,
-			QuantityReserved: t.QuantityReserved,
-			MaxPerOrder:      t.MaxPerOrder,
-			SalesStartsAt:    t.SalesStartsAt,
-			SalesEndsAt:      t.SalesEndsAt,
-			IsActive:         t.IsActive})
+		items = append(items, toTicketTypeResponse(t))
 	}
 
 	response.OK(c, "Operation successful", items)
@@ -323,12 +291,14 @@ func (h *Handler) Update(c *gin.Context) {
 	}
 
 	input := ticket.UpdateInput{
-		UserID:       userID,
-		TicketTypeID: ticketTypeID,
-		Name:         req.Name, Description: req.Description,
+		UserID:        userID,
+		TicketTypeID:  ticketTypeID,
+		Name:          req.Name,
+		Type:          defaultTicketType(req.Type),
+		Description:   req.Description,
 		Price:         req.Price,
 		QuantityTotal: req.QuantityTotal,
-		MaxPerOrder:   req.MaxPerOrder,
+		MaxPerOrder:   defaultMaxPerOrder(req.MaxPerOrder),
 		SalesStartsAt: req.SalesStartsAt,
 		SalesEndsAt:   req.SalesEndsAt,
 		IsActive:      req.IsActive,
@@ -336,40 +306,11 @@ func (h *Handler) Update(c *gin.Context) {
 
 	updatedTicket, err := h.update.Execute(c.Request.Context(), input)
 	if err != nil {
-		if err == ticket.ErrUnauthorized {
-			response.NotFound(c, "Organizer account not found")
-			return
-		}
-		if err == ticket.ErrUnauthorized {
-			response.Forbidden(c, "Organizer approval required")
-			return
-		}
-		if err == ticket.ErrTicketTypeNotFound {
-			response.NotFound(c, "Ticket type not found")
-			return
-		}
-		if err == ticket.ErrUnauthorized {
-			response.Forbidden(c, "Access denied")
-			return
-		}
-		response.InternalServerError(c)
+		respondTicketError(c, err)
 		return
 	}
 
-	res := ticketdto.TicketTypeResponse{
-		ID:      updatedTicket.ID,
-		EventID: updatedTicket.EventID,
-		Name:    updatedTicket.Name, Description: updatedTicket.Description,
-		Price:            updatedTicket.Price,
-		QuantityTotal:    updatedTicket.QuantityTotal,
-		QuantitySold:     updatedTicket.QuantitySold,
-		QuantityReserved: updatedTicket.QuantityReserved,
-		MaxPerOrder:      updatedTicket.MaxPerOrder,
-		SalesStartsAt:    updatedTicket.SalesStartsAt,
-		SalesEndsAt:      updatedTicket.SalesEndsAt,
-		IsActive:         updatedTicket.IsActive}
-
-	response.OK(c, "Operation successful", res)
+	response.OK(c, "Operation successful", toTicketTypeResponse(updatedTicket))
 }
 
 // Delete godoc
@@ -399,29 +340,8 @@ func (h *Handler) Delete(c *gin.Context) {
 		return
 	}
 
-	err := h.delete.Execute(c.Request.Context(), userID, ticketTypeID)
-	if err != nil {
-		if err == ticket.ErrUnauthorized {
-			response.NotFound(c, "Organizer account not found")
-			return
-		}
-		if err == ticket.ErrUnauthorized {
-			response.Forbidden(c, "Organizer approval required")
-			return
-		}
-		if err == ticket.ErrTicketTypeNotFound {
-			response.NotFound(c, "Ticket type not found")
-			return
-		}
-		if err == ticket.ErrUnauthorized {
-			response.Forbidden(c, "Access denied")
-			return
-		}
-		if err == ticket.ErrCannotDeleteTicketType {
-			response.Fail(c, http.StatusBadRequest, "ERROR", "Cannot delete ticket type with existing sales")
-			return
-		}
-		response.InternalServerError(c)
+	if err := h.delete.Execute(c.Request.Context(), userID, ticketTypeID); err != nil {
+		respondTicketError(c, err)
 		return
 	}
 

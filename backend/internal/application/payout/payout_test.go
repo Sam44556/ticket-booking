@@ -27,6 +27,72 @@ func requestInput(amount int64) RequestPayoutInput {
 	}
 }
 
+func TestGetOrganizerBalanceUseCase(t *testing.T) {
+	ctx := context.Background()
+	orgs := &fakeOrganizers{byUser: map[string]*organizerdomain.Organizer{
+		"user-1": approvedOrganizer(),
+	}}
+	payouts := &fakePayouts{
+		balances: map[string]*payoutdomain.OrganizerBalance{
+			"org-1|ETB": {
+				ID: "balance-1", OrganizerID: "org-1", Currency: "ETB",
+				AvailableAmount: 5000, PendingPayoutAmount: 1500,
+			},
+		},
+		transactions: []payoutdomain.BalanceTransaction{
+			{Type: payoutdomain.TransactionTicketSaleCredit, Amount: 6000, Currency: "ETB"},
+			{Type: payoutdomain.TransactionRefundDebit, Amount: 500, Currency: "ETB"},
+			{Type: payoutdomain.TransactionAdjustmentCredit, Amount: 100, Currency: "ETB"},
+			{Type: payoutdomain.TransactionAdjustmentDebit, Amount: 50, Currency: "ETB"},
+			{Type: payoutdomain.TransactionPayoutPaid, Amount: 1000, Currency: "ETB"},
+			{Type: payoutdomain.TransactionTicketSaleCredit, Amount: 2000, Currency: "USD"},
+		},
+	}
+	useCase := NewGetOrganizerBalanceUseCase(orgs, payouts)
+
+	t.Run("returns the organizer's balance and earned total", func(t *testing.T) {
+		got, err := useCase.Execute(ctx, "user-1")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got.OrganizerID != "org-1" || got.Currency != "ETB" ||
+			got.AvailableAmount != 5000 || got.PendingPayoutAmount != 1500 ||
+			got.TotalEarnedAmount != 5550 {
+			t.Fatalf("unexpected balance summary: %+v", got)
+		}
+	})
+
+	t.Run("returns a zero balance when no balance row exists", func(t *testing.T) {
+		payoutsWithoutBalance := &fakePayouts{
+			balances: map[string]*payoutdomain.OrganizerBalance{},
+		}
+		got, err := NewGetOrganizerBalanceUseCase(orgs, payoutsWithoutBalance).Execute(ctx, "user-1")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got.AvailableAmount != 0 || got.PendingPayoutAmount != 0 || got.TotalEarnedAmount != 0 {
+			t.Fatalf("expected an empty balance, got %+v", got)
+		}
+	})
+
+	t.Run("returns not found when the user has no organizer profile", func(t *testing.T) {
+		_, err := useCase.Execute(ctx, "missing-user")
+		if !errors.Is(err, ErrOrganizerNotFound) {
+			t.Fatalf("got %v, want %v", err, ErrOrganizerNotFound)
+		}
+	})
+
+	t.Run("rejects a pending organizer until admin approval", func(t *testing.T) {
+		pending := *approvedOrganizer()
+		pending.VerificationStatus = organizerdomain.StatusPending
+		pendingOrgs := &fakeOrganizers{byUser: map[string]*organizerdomain.Organizer{"user-1": &pending}}
+		_, err := NewGetOrganizerBalanceUseCase(pendingOrgs, payouts).Execute(ctx, "user-1")
+		if !errors.Is(err, ErrUnauthorized) {
+			t.Fatalf("got %v, want %v", err, ErrUnauthorized)
+		}
+	})
+}
+
 func TestRequestPayoutUseCase(t *testing.T) {
 	ctx := context.Background()
 

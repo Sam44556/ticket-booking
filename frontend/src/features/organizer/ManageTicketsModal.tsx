@@ -5,7 +5,10 @@ import { useDeleteTicketType } from './hooks';
 import { Modal } from '../../components/ui/Modal';
 import { Button } from '../../components/ui/Button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../../components/ui/Table';
+import { ErrorMessage } from '../../components/shared/ErrorMessage';
 import { LoadingSpinner } from '../../components/shared/LoadingSpinner';
+import { getApiErrorMessage } from '../../lib/axios';
+import type { TicketType } from '../../types/api';
 import { formatCurrency } from '../../utils/format';
 import { TicketTypeForm } from './TicketTypeForm';
 
@@ -17,9 +20,10 @@ interface ManageTicketsModalProps {
 
 export function ManageTicketsModal({ eventId, isOpen, onClose }: ManageTicketsModalProps) {
   const { data: tickets, isLoading } = useEventTickets(eventId);
-  const { mutate: deleteTicket } = useDeleteTicketType();
-  
+  const { mutate: deleteTicket, error: deleteError } = useDeleteTicketType();
+
   const [showCreateForm, setShowCreateForm] = useState(false);
+  const [editingTicket, setEditingTicket] = useState<TicketType | null>(null);
 
   const handleDelete = (ticketId: string) => {
     if (confirm('Are you sure you want to delete this ticket type?')) {
@@ -29,20 +33,30 @@ export function ManageTicketsModal({ eventId, isOpen, onClose }: ManageTicketsMo
 
   return (
     <Modal isOpen={isOpen} onClose={onClose} title="Manage Ticket Types" size="xl">
-      {showCreateForm ? (
+      {showCreateForm || editingTicket ? (
         <TicketTypeForm
           eventId={eventId}
-          onSuccess={() => setShowCreateForm(false)}
-          onCancel={() => setShowCreateForm(false)}
+          ticket={editingTicket ?? undefined}
+          onSuccess={() => {
+            setShowCreateForm(false);
+            setEditingTicket(null);
+          }}
+          onCancel={() => {
+            setShowCreateForm(false);
+            setEditingTicket(null);
+          }}
         />
       ) : (
-        <div className="space-y-4">
+        <div className="ticket-type-list space-y-4">
           <div className="flex justify-end">
             <Button onClick={() => setShowCreateForm(true)}>
               <Plus className="h-4 w-4 mr-2" />
               Add Ticket Type
             </Button>
           </div>
+          {deleteError && (
+            <ErrorMessage message={getApiErrorMessage(deleteError, 'Could not delete ticket type.')} />
+          )}
 
           {isLoading ? (
             <LoadingSpinner />
@@ -66,12 +80,18 @@ export function ManageTicketsModal({ eventId, isOpen, onClose }: ManageTicketsMo
                     <TableCell>{ticket.quantitySold}</TableCell>
                     <TableCell>
                       <div className="flex space-x-2">
-                        <Button variant="ghost" size="sm">
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          aria-label={`Edit ${ticket.name}`}
+                          onClick={() => setEditingTicket(ticket)}
+                        >
                           <Edit className="h-4 w-4" />
                         </Button>
                         <Button
                           variant="ghost"
                           size="sm"
+                          aria-label={`Delete ${ticket.name}`}
                           onClick={() => handleDelete(ticket.id)}
                         >
                           <Trash2 className="h-4 w-4 text-red-600" />

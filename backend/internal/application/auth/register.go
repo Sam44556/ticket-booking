@@ -14,6 +14,7 @@ type RegisterInput struct {
 	Email    string
 	Phone    string
 	Password string
+	Role     string
 }
 
 type RegisterUseCase struct {
@@ -49,6 +50,13 @@ func (uc *RegisterUseCase) Execute(
 		return nil, err
 	}
 
+	role := user.RoleCustomer
+	isActive := true
+	if input.Role == string(user.RoleOrganizer) {
+		role = user.RoleOrganizer
+		isActive = false
+	}
+
 	// Create domain user.
 	now := time.Now()
 	newUser := &user.User{
@@ -57,8 +65,8 @@ func (uc *RegisterUseCase) Execute(
 		Email:        input.Email,
 		Phone:        input.Phone,
 		PasswordHash: string(hashedPassword),
-		Role:         user.RoleCustomer,
-		IsActive:     true,
+		Role:         role,
+		IsActive:     isActive,
 		CreatedAt:    now,
 		UpdatedAt:    now,
 	}

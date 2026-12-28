@@ -1,5 +1,5 @@
 // Common types used across the application
-export type UserRole = 'admin' | 'organizer' | 'attendee' | 'pos_operator' | 'scanner';
+export type UserRole = 'admin' | 'organizer' | 'customer' | 'pos_operator' | 'scanner';
 
 export type BookingStatus = 'pending' | 'confirmed' | 'cancelled';
 export type PaymentStatus = 'pending' | 'completed' | 'failed' | 'refunded';

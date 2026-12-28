@@ -40,8 +40,9 @@ func (uc *LoginUseCase) Execute(ctx context.Context, input LoginInput) (*LoginOu
 		return nil, user.ErrUserNotFound
 	}
 
-	// Check account status.
-	if !existingUser.IsActive {
+	// Check account status. Pending organizers (is_active = false) can sign in to view
+	// their approval status, while all organizer actions remain gated until approval.
+	if !existingUser.IsActive && existingUser.Role != user.RoleOrganizer {
 		return nil, user.ErrUserInactive
 	}
 

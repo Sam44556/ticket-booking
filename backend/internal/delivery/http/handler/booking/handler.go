@@ -1,6 +1,8 @@
 package booking
 
 import (
+	"errors"
+	"log"
 	"net/http"
 
 	"github.com/Sam44556/ticket-booking/backend/internal/application/booking"
@@ -8,6 +10,7 @@ import (
 	"github.com/Sam44556/ticket-booking/backend/internal/delivery/http/middleware"
 	"github.com/Sam44556/ticket-booking/backend/internal/delivery/http/response"
 	bookingdomain "github.com/Sam44556/ticket-booking/backend/internal/domain/booking"
+	ticketdomain "github.com/Sam44556/ticket-booking/backend/internal/domain/ticket"
 	"github.com/gin-gonic/gin"
 )
 
@@ -79,31 +82,31 @@ func (h *Handler) Create(c *gin.Context) {
 
 	newBooking, err := h.create.Execute(c.Request.Context(), input)
 	if err != nil {
-		if err == booking.ErrIdempotencyKeyRequired {
+		switch {
+		case errors.Is(err, booking.ErrIdempotencyKeyRequired):
 			response.ValidationFail(c, "Idempotency key required")
-			return
-		}
-		if err == booking.ErrEventNotFound {
+		case errors.Is(err, booking.ErrEventNotFound):
 			response.NotFound(c, "Event not found")
-			return
-		}
-		if err == booking.ErrEventNotAvailable {
-			response.Fail(c, http.StatusBadRequest, "EVENT_NOT_AVAILABLE", "Event not available for booking")
-			return
-		}
-		if err == booking.ErrTicketTypeNotFound {
+		case errors.Is(err, booking.ErrEventNotAvailable):
+			response.Fail(c, http.StatusBadRequest, "EVENT_NOT_AVAILABLE", "Event is not published or available for booking")
+		case errors.Is(err, booking.ErrTicketTypeNotFound):
 			response.NotFound(c, "Ticket type not found")
-			return
+		case errors.Is(err, ticketdomain.ErrExceedsMaxPerOrder):
+			response.Fail(c, http.StatusBadRequest, "EXCEEDS_MAX_PER_ORDER", "Selected quantity exceeds the maximum allowed per order")
+		case errors.Is(err, ticketdomain.ErrSalesPeriodClosed):
+			response.Fail(c, http.StatusBadRequest, "SALES_PERIOD_CLOSED", "Ticket sales are not currently open for this ticket type")
+		case errors.Is(err, ticketdomain.ErrTicketTypeInactive):
+			response.Fail(c, http.StatusBadRequest, "TICKET_INACTIVE", "This ticket type is currently inactive")
+		case errors.Is(err, booking.ErrTicketNotAvailable):
+			response.Fail(c, http.StatusBadRequest, "TICKET_NOT_AVAILABLE", "Ticket is not available for sale")
+		case errors.Is(err, booking.ErrInsufficientTickets):
+			response.Fail(c, http.StatusBadRequest, "INSUFFICIENT_TICKETS", "Not enough tickets remaining")
+		case errors.Is(err, booking.ErrInvalidInput):
+			response.ValidationFail(c, err.Error())
+		default:
+			log.Printf("booking handler create error: %v", err)
+			response.InternalServerError(c)
 		}
-		if err == booking.ErrTicketNotAvailable {
-			response.Fail(c, http.StatusBadRequest, "TICKET_NOT_AVAILABLE", "Ticket not available")
-			return
-		}
-		if err == booking.ErrInsufficientTickets {
-			response.Fail(c, http.StatusBadRequest, "INSUFFICIENT_TICKETS", "Insufficient tickets available")
-			return
-		}
-		response.InternalServerError(c)
 		return
 	}
 
@@ -140,15 +143,15 @@ func (h *Handler) Get(c *gin.Context) {
 
 	bkg, err := h.get.Execute(c.Request.Context(), userID, bookingID)
 	if err != nil {
-		if err == booking.ErrBookingNotFound {
+		switch {
+		case errors.Is(err, booking.ErrBookingNotFound), errors.Is(err, bookingdomain.ErrBookingNotFound):
 			response.NotFound(c, "Booking not found")
-			return
-		}
-		if err == booking.ErrUnauthorized {
+		case errors.Is(err, booking.ErrUnauthorized):
 			response.Forbidden(c, "Access denied")
-			return
+		default:
+			log.Printf("booking handler get error: %v", err)
+			response.InternalServerError(c)
 		}
-		response.InternalServerError(c)
 		return
 	}
 
@@ -175,11 +178,12 @@ func (h *Handler) List(c *gin.Context) {
 
 	bookings, err := h.list.Execute(c.Request.Context(), userID)
 	if err != nil {
+		log.Printf("booking handler list error: %v", err)
 		response.InternalServerError(c)
 		return
 	}
 
-	var items []bookingdto.BookingResponse
+	items := make([]bookingdto.BookingResponse, 0, len(bookings))
 	for _, bkg := range bookings {
 		items = append(items, mapBookingToResponse(bkg))
 	}
@@ -216,19 +220,17 @@ func (h *Handler) Cancel(c *gin.Context) {
 
 	err := h.cancel.Execute(c.Request.Context(), userID, bookingID)
 	if err != nil {
-		if err == booking.ErrBookingNotFound {
+		switch {
+		case errors.Is(err, booking.ErrBookingNotFound), errors.Is(err, bookingdomain.ErrBookingNotFound):
 			response.NotFound(c, "Booking not found")
-			return
-		}
-		if err == booking.ErrUnauthorized {
+		case errors.Is(err, booking.ErrUnauthorized):
 			response.Forbidden(c, "Access denied")
-			return
-		}
-		if err == bookingdomain.ErrBookingCannotBeCancelled {
+		case errors.Is(err, bookingdomain.ErrBookingCannotBeCancelled):
 			response.Fail(c, http.StatusBadRequest, "NOT_CANCELLABLE", "Booking cannot be cancelled in current status")
-			return
+		default:
+			log.Printf("booking handler cancel error: %v", err)
+			response.InternalServerError(c)
 		}
-		response.InternalServerError(c)
 		return
 	}
 
@@ -236,7 +238,7 @@ func (h *Handler) Cancel(c *gin.Context) {
 }
 
 func mapBookingToResponse(bkg *bookingdomain.Booking) bookingdto.BookingResponse {
-	var items []bookingdto.BookingItemResponse
+	items := make([]bookingdto.BookingItemResponse, 0, len(bkg.Items))
 	for _, item := range bkg.Items {
 		items = append(items, bookingdto.BookingItemResponse{
 			ID:           item.ID,

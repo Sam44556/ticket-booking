@@ -1,10 +1,13 @@
 package checkin
 
 import (
+	"errors"
+	"log"
 	"net/http"
 
 	"github.com/Sam44556/ticket-booking/backend/internal/application/checkin"
 	checkindto "github.com/Sam44556/ticket-booking/backend/internal/delivery/http/dto/checkin"
+	eventdto "github.com/Sam44556/ticket-booking/backend/internal/delivery/http/dto/event"
 	"github.com/Sam44556/ticket-booking/backend/internal/delivery/http/middleware"
 	"github.com/Sam44556/ticket-booking/backend/internal/delivery/http/response"
 	"github.com/gin-gonic/gin"
@@ -14,17 +17,20 @@ type Handler struct {
 	scanTicket   *checkin.ScanTicketUseCase
 	getCheckIn   *checkin.GetCheckInUseCase
 	listCheckIns *checkin.ListCheckInsUseCase
+	listEvents   *checkin.ListScannerEventsUseCase
 }
 
 func NewHandler(
 	scanTicket *checkin.ScanTicketUseCase,
 	getCheckIn *checkin.GetCheckInUseCase,
 	listCheckIns *checkin.ListCheckInsUseCase,
+	listEvents *checkin.ListScannerEventsUseCase,
 ) *Handler {
 	return &Handler{
 		scanTicket:   scanTicket,
 		getCheckIn:   getCheckIn,
 		listCheckIns: listCheckIns,
+		listEvents:   listEvents,
 	}
 }
 
@@ -64,31 +70,23 @@ func (h *Handler) ScanTicket(c *gin.Context) {
 
 	checkIn, err := h.scanTicket.Execute(c.Request.Context(), input)
 	if err != nil {
-		if err == checkin.ErrTicketNotValid {
-			response.Fail(c, http.StatusBadRequest, "TICKET_INVALID", "Ticket is not valid")
-			return
-		}
-		if err == checkin.ErrTicketNotFound {
-			response.NotFound(c, "Ticket not found")
-			return
-		}
-		if err == checkin.ErrStaffNotFound {
-			response.NotFound(c, "Scanner assignment not found")
-			return
-		}
-		if err == checkin.ErrUnauthorized {
-			response.Forbidden(c, "Scanner permission required")
-			return
-		}
-		if err == checkin.ErrTicketAlreadyUsed {
+		switch {
+		case errors.Is(err, checkin.ErrTicketAlreadyUsed):
 			response.Fail(c, http.StatusConflict, "TICKET_USED", "Ticket already checked in")
-			return
-		}
-		if err == checkin.ErrCheckInFailed {
+		case errors.Is(err, checkin.ErrTicketNotValid):
+			response.Fail(c, http.StatusBadRequest, "TICKET_INVALID", "Ticket is not valid")
+		case errors.Is(err, checkin.ErrTicketNotFound):
+			response.NotFound(c, "Ticket not found")
+		case errors.Is(err, checkin.ErrStaffNotFound):
+			response.NotFound(c, "Scanner assignment not found")
+		case errors.Is(err, checkin.ErrUnauthorized):
+			response.Forbidden(c, "Scanner permission required")
+		case errors.Is(err, checkin.ErrCheckInFailed):
 			response.Fail(c, http.StatusBadRequest, "CHECKIN_FAILED", "Check-in failed")
-			return
+		default:
+			log.Printf("checkin handler scan error: %v", err)
+			response.InternalServerError(c)
 		}
-		response.InternalServerError(c)
 		return
 	}
 
@@ -131,15 +129,15 @@ func (h *Handler) GetCheckIn(c *gin.Context) {
 
 	checkIn, err := h.getCheckIn.Execute(c.Request.Context(), ticketID, userID)
 	if err != nil {
-		if err == checkin.ErrCheckInNotFound {
+		switch {
+		case errors.Is(err, checkin.ErrCheckInNotFound):
 			response.NotFound(c, "Check-in not found")
-			return
-		}
-		if err == checkin.ErrUnauthorized {
+		case errors.Is(err, checkin.ErrUnauthorized):
 			response.Forbidden(c, "Access denied")
-			return
+		default:
+			log.Printf("checkin handler get error: %v", err)
+			response.InternalServerError(c)
 		}
-		response.InternalServerError(c)
 		return
 	}
 
@@ -175,15 +173,16 @@ func (h *Handler) ListCheckIns(c *gin.Context) {
 
 	checkIns, err := h.listCheckIns.Execute(c.Request.Context(), userID)
 	if err != nil {
-		if err == checkin.ErrUnauthorized {
+		if errors.Is(err, checkin.ErrUnauthorized) {
 			response.Forbidden(c, "Access denied")
 			return
 		}
+		log.Printf("checkin handler list error: %v", err)
 		response.InternalServerError(c)
 		return
 	}
 
-	var items []checkindto.CheckInResponse
+	items := make([]checkindto.CheckInResponse, 0, len(checkIns))
 	for _, ci := range checkIns {
 		items = append(items, checkindto.CheckInResponse{
 			ID:            ci.ID,
@@ -195,4 +194,40 @@ func (h *Handler) ListCheckIns(c *gin.Context) {
 	}
 
 	response.OK(c, "Check-ins retrieved successfully", items)
+}
+
+func (h *Handler) ListEvents(c *gin.Context) {
+	userID, ok := middleware.GetUserID(c)
+	if !ok {
+		response.Unauthorized(c, "Authentication required")
+		return
+	}
+
+	events, err := h.listEvents.Execute(c.Request.Context(), userID)
+	if err != nil {
+		log.Printf("checkin handler list events error: %v", err)
+		response.InternalServerError(c)
+		return
+	}
+
+	items := make([]eventdto.EventResponse, 0, len(events))
+	for _, evt := range events {
+		items = append(items, eventdto.EventResponse{
+			ID:           evt.ID,
+			OrganizerID:  evt.OrganizerID,
+			Title:        evt.Title,
+			Description:  evt.Description,
+			Category:     string(evt.Category),
+			VenueName:    evt.VenueName,
+			VenueAddress: evt.VenueAddress,
+			StartsAt:     evt.StartsAt,
+			EndsAt:       evt.EndsAt,
+			EventImage:   evt.EventImage,
+			Status:       string(evt.Status),
+			CreatedAt:    evt.CreatedAt,
+			UpdatedAt:    evt.UpdatedAt,
+		})
+	}
+
+	response.OK(c, "Scanner events retrieved successfully", items)
 }

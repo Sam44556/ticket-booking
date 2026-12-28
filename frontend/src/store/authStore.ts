@@ -10,10 +10,29 @@ interface AuthState {
   initializeAuth: () => void;
 }
 
+function readStoredAuth(): { user: User | null; token: string | null; isAuthenticated: boolean } {
+  if (typeof window === 'undefined') {
+    return { user: null, token: null, isAuthenticated: false };
+  }
+
+  const userStr = sessionStorage.getItem('user');
+  const token = sessionStorage.getItem('token');
+
+  if (userStr && token) {
+    try {
+      const user = JSON.parse(userStr) as User;
+      return { user, token, isAuthenticated: true };
+    } catch {
+      sessionStorage.removeItem('user');
+      sessionStorage.removeItem('token');
+    }
+  }
+
+  return { user: null, token: null, isAuthenticated: false };
+}
+
 export const useAuthStore = create<AuthState>((set) => ({
-  user: null,
-  token: null,
-  isAuthenticated: false,
+  ...readStoredAuth(),
 
   setAuth: (user, token) => {
     sessionStorage.setItem('user', JSON.stringify(user));
@@ -28,17 +47,6 @@ export const useAuthStore = create<AuthState>((set) => ({
   },
 
   initializeAuth: () => {
-    const userStr = sessionStorage.getItem('user');
-    const token = sessionStorage.getItem('token');
-    
-    if (userStr && token) {
-      try {
-        const user = JSON.parse(userStr);
-        set({ user, token, isAuthenticated: true });
-      } catch {
-        sessionStorage.removeItem('user');
-        sessionStorage.removeItem('token');
-      }
-    }
+    set(readStoredAuth());
   },
 }));

@@ -137,7 +137,7 @@ func (uc *CreateUseCase) Execute(
 			if errors.Is(err, ticketdomain.ErrInsufficientInventory) {
 				return nil, ErrInsufficientTickets
 			}
-			return nil, ErrTicketNotAvailable
+			return nil, errors.Join(ErrTicketNotAvailable, err)
 		}
 
 		// 9. Check the requested quantity (early check, final check in transaction).
@@ -185,6 +185,10 @@ func (uc *CreateUseCase) Execute(
 
 		if lookupErr == nil && existingBooking != nil {
 			return existingBooking, nil
+		}
+
+		if errors.Is(err, ticketdomain.ErrInsufficientInventory) {
+			return nil, ErrInsufficientTickets
 		}
 
 		return nil, err

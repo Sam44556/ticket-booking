@@ -5,22 +5,24 @@ import "time"
 // Frontend sends this when creating a ticket type.
 type CreateTicketTypeRequest struct {
 	Name          string     `json:"name" binding:"required,min=2,max=100"`
+	Type          string     `json:"type" binding:"omitempty,oneof=regular vip early_bird other"`
 	Description   string     `json:"description" binding:"omitempty,max=1000"`
-	Price         int64      `json:"price" binding:"required,gte=0"`
-	Currency      string     `json:"currency" binding:"required,len=3"`
+	Price         int64      `json:"price" binding:"gte=0"`
+	Currency      string     `json:"currency" binding:"omitempty,len=3"`
 	QuantityTotal int        `json:"quantity_total" binding:"required,gt=0"`
-	MaxPerOrder   int        `json:"max_per_order" binding:"required,gt=0"`
+	MaxPerOrder   int        `json:"max_per_order" binding:"omitempty,gt=0"`
 	SalesStartsAt *time.Time `json:"sales_starts_at"`
 	SalesEndsAt   *time.Time `json:"sales_ends_at"`
 }
 
 type UpdateTicketTypeRequest struct {
 	Name          string     `json:"name" binding:"required,min=2,max=100"`
+	Type          string     `json:"type" binding:"omitempty,oneof=regular vip early_bird other"`
 	Description   string     `json:"description" binding:"omitempty,max=1000"`
-	Price         int64      `json:"price" binding:"required,gte=0"`
-	Currency      string     `json:"currency" binding:"required,len=3"`
+	Price         int64      `json:"price" binding:"gte=0"`
+	Currency      string     `json:"currency" binding:"omitempty,len=3"`
 	QuantityTotal int        `json:"quantity_total" binding:"required,gt=0"`
-	MaxPerOrder   int        `json:"max_per_order" binding:"required,gt=0"`
+	MaxPerOrder   int        `json:"max_per_order" binding:"omitempty,gt=0"`
 	SalesStartsAt *time.Time `json:"sales_starts_at"`
 	SalesEndsAt   *time.Time `json:"sales_ends_at"`
 	IsActive      bool       `json:"is_active"`
@@ -31,6 +33,7 @@ type TicketTypeResponse struct {
 	ID               string     `json:"id"`
 	EventID          string     `json:"event_id"`
 	Name             string     `json:"name"`
+	Type             string     `json:"type"`
 	Description      string     `json:"description"`
 	Price            int64      `json:"price"`
 	Currency         string     `json:"currency"`

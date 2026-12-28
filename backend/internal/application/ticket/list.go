@@ -30,9 +30,10 @@ func NewListUseCase(
 func (uc *ListUseCase) Execute(
 	ctx context.Context,
 	userID string,
+	userRole string,
 	eventID string,
 ) ([]*ticketdomain.TicketType, error) {
-	if userID == "" {
+	if userID == "" || userRole != "organizer" {
 		event, err := uc.events.GetPublishedByID(ctx, eventID)
 		if err != nil {
 			if errors.Is(err, eventdomain.ErrEventNotFound) {

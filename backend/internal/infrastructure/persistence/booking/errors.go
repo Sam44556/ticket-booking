@@ -3,15 +3,17 @@ package booking
 import (
 	"errors"
 
+	bookingdomain "github.com/Sam44556/ticket-booking/backend/internal/domain/booking"
+	ticketdomain "github.com/Sam44556/ticket-booking/backend/internal/domain/ticket"
 	"github.com/jackc/pgx/v5/pgconn"
 )
 
 var (
-	ErrBookingNotFound       = errors.New("booking not found")
-	ErrBookingAlreadyExists  = errors.New("booking already exists")
-	ErrInventoryUnavailable  = errors.New("not enough tickets available")
-	ErrBookingNotPending     = errors.New("booking is not pending")
-	ErrBookingNotExpired     = errors.New("booking has not expired")
+	ErrBookingNotFound      = bookingdomain.ErrBookingNotFound
+	ErrBookingAlreadyExists = bookingdomain.ErrBookingAlreadyExists
+	ErrInventoryUnavailable = ticketdomain.ErrInsufficientInventory
+	ErrBookingNotPending    = bookingdomain.ErrBookingCannotBeCancelled
+	ErrBookingNotExpired    = bookingdomain.ErrBookingNotExpired
 )
 
 func mapDatabaseError(err error) error {

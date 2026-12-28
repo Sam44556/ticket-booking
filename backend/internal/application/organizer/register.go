@@ -11,12 +11,13 @@ import (
 )
 
 type RegisterInput struct {
-	UserID           string
-	OrganizationName string
-	ContactEmail     string
-	ContactPhone     string
-	Description      string
-	Address          string
+	UserID               string
+	OrganizationName     string
+	ContactEmail         string
+	ContactPhone         string
+	Description          string
+	Address              string
+	VerificationDocument string
 }
 
 type RegisterUseCase struct {
@@ -62,16 +63,17 @@ func (uc *RegisterUseCase) Execute(
 	// 3. Create the organizer.
 	now := time.Now()
 	newOrganizer := &organizer.Organizer{
-		ID:                 uuid.New().String(),
-		UserID:             input.UserID,
-		OrganizationName:   input.OrganizationName,
-		ContactEmail:       input.ContactEmail,
-		ContactPhone:       input.ContactPhone,
-		Description:        input.Description,
-		Address:            input.Address,
-		VerificationStatus: organizer.StatusPending,
-		CreatedAt:          now,
-		UpdatedAt:          now,
+		ID:                   uuid.New().String(),
+		UserID:               input.UserID,
+		OrganizationName:     input.OrganizationName,
+		ContactEmail:         input.ContactEmail,
+		ContactPhone:         input.ContactPhone,
+		Description:          input.Description,
+		Address:              input.Address,
+		VerificationDocument: input.VerificationDocument,
+		VerificationStatus:   organizer.StatusPending,
+		CreatedAt:            now,
+		UpdatedAt:            now,
 	}
 
 	// 4. Validate organizer information.

@@ -4,6 +4,7 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"github.com/Sam44556/ticket-booking/backend/internal/application/auth"
+	adminhandler "github.com/Sam44556/ticket-booking/backend/internal/delivery/http/handler/admin"
 	authhandler "github.com/Sam44556/ticket-booking/backend/internal/delivery/http/handler/auth"
 	bookinghandler "github.com/Sam44556/ticket-booking/backend/internal/delivery/http/handler/booking"
 	checkinhandler "github.com/Sam44556/ticket-booking/backend/internal/delivery/http/handler/checkin"
@@ -17,6 +18,7 @@ import (
 )
 
 type Handlers struct {
+	Admin     *adminhandler.Handler
 	Auth      *authhandler.Handler
 	Organizer *organizerhandler.Handler
 	Event     *eventhandler.Handler
@@ -42,14 +44,18 @@ func Register(
 
 	// Public routes
 	registerAuthRoutes(api, handlers.Auth)
-	registerPublicEventRoutes(api, handlers.Event)
-	registerPublicTicketRoutes(api, handlers.Ticket)
+
+	publicOptionalAuth := api.Group("")
+	publicOptionalAuth.Use(middleware.OptionalAuthMiddleware(deps.JWTVerifier))
+	registerPublicEventRoutes(publicOptionalAuth, handlers.Event)
+	registerPublicTicketRoutes(publicOptionalAuth, handlers.Ticket)
 
 	// Protected routes (require valid JWT)
 	protected := api.Group("")
 	protected.Use(middleware.AuthMiddleware(deps.JWTVerifier))
 
 	registerProtectedAuthRoutes(protected, handlers.Auth)
+	registerAdminRoutes(protected, handlers.Admin)
 	registerOrganizerRoutes(protected, handlers.Organizer)
 	registerProtectedEventRoutes(protected, handlers.Event)
 	registerProtectedTicketRoutes(protected, handlers.Ticket)

@@ -47,9 +47,11 @@ func (f *fakeOrganizers) GetByUserID(_ context.Context, userID string) (*organiz
 func (f *fakeOrganizers) Update(context.Context, *organizerdomain.Organizer) error { return nil }
 
 type fakePayouts struct {
-	byID      map[string]*payoutdomain.Payout
-	balances  map[string]*payoutdomain.OrganizerBalance
-	balanceErr error
+	byID            map[string]*payoutdomain.Payout
+	balances        map[string]*payoutdomain.OrganizerBalance
+	balanceErr      error
+	transactions    []payoutdomain.BalanceTransaction
+	transactionsErr error
 }
 
 func (f *fakePayouts) CreatePayout(context.Context, *payoutdomain.Payout) error { return nil }
@@ -80,12 +82,14 @@ func (f *fakePayouts) GetBalanceByOrganizerID(_ context.Context, organizerID, cu
 	}
 	return b, nil
 }
-func (f *fakePayouts) UpdateBalance(context.Context, *payoutdomain.OrganizerBalance) error { return nil }
+func (f *fakePayouts) UpdateBalance(context.Context, *payoutdomain.OrganizerBalance) error {
+	return nil
+}
 func (f *fakePayouts) CreateBalanceTransaction(context.Context, *payoutdomain.BalanceTransaction) error {
 	return nil
 }
 func (f *fakePayouts) GetTransactionsByOrganizerID(context.Context, string) ([]payoutdomain.BalanceTransaction, error) {
-	return nil, nil
+	return f.transactions, f.transactionsErr
 }
 
 type fakePayoutTx struct {

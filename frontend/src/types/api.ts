@@ -31,27 +31,35 @@ export type CreateEventRequest = {
 export type UpdateEventRequest = Partial<CreateEventRequest>;
 
 // Ticket Types
+export type TicketCategory = 'regular' | 'vip' | 'early_bird' | 'other';
+
 export interface TicketType {
   id: string;
   eventId: string;
   name: string;
+  type?: TicketCategory;
   description: string;
   priceInCents: number;
   quantity: number;
   quantitySold: number;
+  maxPerOrder?: number;
   salesStartDate: string;
   salesEndDate: string;
+  isActive?: boolean;
   createdAt: string;
   updatedAt: string;
 }
 
 export interface CreateTicketTypeRequest {
   name: string;
+  type?: TicketCategory;
   description: string;
   priceInCents: number;
   quantity: number;
-  salesStartDate: string;
-  salesEndDate: string;
+  maxPerOrder?: number;
+  salesStartDate?: string;
+  salesEndDate?: string;
+  isActive?: boolean;
 }
 
 export type UpdateTicketTypeRequest = Partial<CreateTicketTypeRequest>;
@@ -110,31 +118,81 @@ export interface ProcessPaymentRequest {
 }
 
 // POS Types
+export interface POSSaleItem {
+  ticketTypeId: string;
+  ticketName?: string;
+  quantity: number;
+  priceInCents: number;
+  subtotalInCents?: number;
+}
+
 export interface POSSale {
   id: string;
+  bookingReference?: string;
   eventId: string;
+  eventTitle?: string;
   operatorId: string;
-  items: BookingItem[];
+  buyerName?: string;
+  items: POSSaleItem[];
   totalAmountInCents: number;
+  currency?: string;
   paymentMethod: string;
+  status?: string;
   createdAt: string;
 }
 
 export interface CreatePOSSaleRequest {
   eventId: string;
+  buyerName?: string;
+  buyerEmail?: string;
+  buyerPhone?: string;
+  idempotencyKey?: string;
   items: Array<{
     ticketTypeId: string;
     quantity: number;
   }>;
-  paymentMethod: string;
+  paymentMethod: 'cash' | 'card';
+}
+
+export interface POSIssuedTicket {
+  id: string;
+  ticketCode: string;
+  qrCode: string;
+  ticketName?: string;
+}
+
+export interface POSSaleReceipt {
+  bookingId: string;
+  bookingReference: string;
+  paymentId: string;
+  paymentReference: string;
+  totalAmountInCents: number;
+  currency: string;
+  paymentMethod?: string;
+  tickets: string[];
+  issuedTickets?: POSIssuedTicket[];
 }
 
 export interface POSStaffMember {
   id: string;
+  organizerId?: string;
   userId: string;
-  eventId: string;
+  fullName?: string;
+  email?: string;
+  phone?: string;
+  role: 'pos_operator' | 'scanner';
+  eventId?: string;
   assignedBy: string;
-  assignedAt: string;
+  assignedAt?: string;
+  createdAt?: string;
+}
+
+export interface CreateStaffMemberRequest {
+  fullName: string;
+  email: string;
+  phone: string;
+  password: string;
+  role: 'pos_operator' | 'scanner';
 }
 
 // Check-in Types
@@ -166,10 +224,15 @@ export interface Ticket {
 }
 
 // Payout Types
+export type PayoutMethod = 'bank_transfer' | 'mobile_money' | 'other';
+
 export interface Payout {
   id: string;
+  payoutReference?: string;
   organizerId: string;
   amountInCents: number;
+  currency?: string;
+  method?: PayoutMethod;
   status: PayoutStatus;
   requestedAt: string;
   processedAt?: string;
@@ -178,29 +241,30 @@ export interface Payout {
 
 export interface RequestPayoutRequest {
   amountInCents: number;
+  currency?: string;
+  method: PayoutMethod;
+  destinationDetails: Record<string, string>;
 }
 
 export interface Balance {
   organizerId: string;
-  availableBalanceInCents: number;
-  pendingBalanceInCents: number;
-  totalEarnedInCents: number;
-  lastUpdated: string;
+  currency: string;
+  availableAmount: number;
+  pendingPayoutAmount: number;
+  totalEarnedAmount: number;
 }
 
 // Organizer Types
 export interface Organizer {
   id: string;
   userId: string;
-  businessName: string;
-  businessEmail: string;
-  businessPhone: string;
-  businessAddress: string;
-  tinNumber: string;
-  bankAccountName: string;
-  bankAccountNumber: string;
-  bankName: string;
-  status: string;
+  organizationName: string;
+  contactEmail: string;
+  contactPhone: string;
+  description: string;
+  address: string;
+  verificationDocument?: string;
+  verificationStatus: 'pending' | 'approved' | 'rejected';
   createdAt: string;
   updatedAt: string;
 }

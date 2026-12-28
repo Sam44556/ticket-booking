@@ -2,23 +2,28 @@ package pos
 
 import (
 	"context"
+	"time"
 
 	organizerdomain "github.com/Sam44556/ticket-booking/backend/internal/domain/organizer"
 	posdomain "github.com/Sam44556/ticket-booking/backend/internal/domain/pos"
+	userdomain "github.com/Sam44556/ticket-booking/backend/internal/domain/user"
 )
 
 type UpdateStaffRoleUseCase struct {
 	organizers organizerdomain.Repository
 	staff      posdomain.Repository
+	users      userdomain.Repository
 }
 
 func NewUpdateStaffRoleUseCase(
 	organizers organizerdomain.Repository,
 	staff posdomain.Repository,
+	users userdomain.Repository,
 ) *UpdateStaffRoleUseCase {
 	return &UpdateStaffRoleUseCase{
 		organizers: organizers,
 		staff:      staff,
+		users:      users,
 	}
 }
 
@@ -55,7 +60,19 @@ func (uc *UpdateStaffRoleUseCase) Execute(
 		return ErrStaffNotFound
 	}
 
-	staff.StaffRole = input.NewRole
+	if err := uc.staff.UpdateRole(ctx, staff.ID, input.NewRole); err != nil {
+		return err
+	}
 
-	return uc.staff.UpdateRole(ctx, staff.ID, input.NewRole)
+	if uc.users != nil {
+		if staffUser, userErr := uc.users.GetByID(ctx, input.StaffUserID); userErr == nil && staffUser != nil {
+			staffUser.Role = userdomain.Role(input.NewRole)
+			staffUser.UpdatedAt = time.Now()
+			if err := uc.users.Update(ctx, staffUser); err != nil {
+				return err
+			}
+		}
+	}
+
+	return nil
 }

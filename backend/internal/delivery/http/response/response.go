@@ -6,7 +6,7 @@ import "github.com/gin-gonic/gin"
 type SuccessResponse struct {
 	Success bool   `json:"success"`
 	Message string `json:"message,omitempty"`
-	Data    any    `json:"data,omitempty"`
+	Data    any    `json:"data"`
 }
 
 // Pagination contains pagination information.

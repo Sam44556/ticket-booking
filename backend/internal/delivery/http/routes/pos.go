@@ -22,6 +22,11 @@ func registerPOSRoutes(
 	staff.PUT("/:id/role", handler.UpdateStaffRole)
 	staff.DELETE("/:id", handler.RemoveStaff)
 
-	// POS operator cash sales
-	pos.POST("/sales", handler.SellTickets)
+	// POS operator endpoints
+	operator := pos.Group("")
+	operator.Use(middleware.RequireRoles("pos_operator"))
+
+	operator.GET("/events", handler.ListEvents)
+	operator.GET("/my-sales", handler.ListMySales)
+	operator.POST("/sales", handler.SellTickets)
 }

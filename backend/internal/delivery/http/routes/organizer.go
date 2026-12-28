@@ -26,6 +26,7 @@ func registerOrganizerRoutes(
 	admin := organizers.Group("")
 	admin.Use(middleware.RequireRoles("admin"))
 
+	admin.GET("/pending", handler.ListPending)
 	admin.GET("/:id", handler.GetOrganizer)
 	admin.POST("/:id/approve", handler.Approve)
 	admin.POST("/:id/reject", handler.Reject)

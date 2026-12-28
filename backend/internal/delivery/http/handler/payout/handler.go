@@ -1,18 +1,21 @@
 package payout
 
 import (
+	"errors"
+	"log"
 	"net/http"
 
 	"github.com/Sam44556/ticket-booking/backend/internal/application/payout"
-	payoutdomain "github.com/Sam44556/ticket-booking/backend/internal/domain/payout"
 	payoutdto "github.com/Sam44556/ticket-booking/backend/internal/delivery/http/dto/payout"
 	"github.com/Sam44556/ticket-booking/backend/internal/delivery/http/middleware"
 	"github.com/Sam44556/ticket-booking/backend/internal/delivery/http/response"
+	payoutdomain "github.com/Sam44556/ticket-booking/backend/internal/domain/payout"
 	"github.com/gin-gonic/gin"
 )
 
 type Handler struct {
 	request    *payout.RequestPayoutUseCase
+	getBalance *payout.GetOrganizerBalanceUseCase
 	get        *payout.GetPayoutUseCase
 	list       *payout.ListPayoutsUseCase
 	approve    *payout.ApprovePayoutUseCase
@@ -23,6 +26,7 @@ type Handler struct {
 
 func NewHandler(
 	request *payout.RequestPayoutUseCase,
+	getBalance *payout.GetOrganizerBalanceUseCase,
 	get *payout.GetPayoutUseCase,
 	list *payout.ListPayoutsUseCase,
 	approve *payout.ApprovePayoutUseCase,
@@ -32,6 +36,7 @@ func NewHandler(
 ) *Handler {
 	return &Handler{
 		request:    request,
+		getBalance: getBalance,
 		get:        get,
 		list:       list,
 		approve:    approve,
@@ -39,6 +44,38 @@ func NewHandler(
 		markPaid:   markPaid,
 		markFailed: markFailed,
 	}
+}
+
+// GetOrganizerBalance returns the authenticated organizer's current balance.
+func (h *Handler) GetOrganizerBalance(c *gin.Context) {
+	userID, ok := middleware.GetUserID(c)
+	if !ok {
+		response.Unauthorized(c, "Authentication required")
+		return
+	}
+
+	balance, err := h.getBalance.Execute(c.Request.Context(), userID)
+	if err != nil {
+		if errors.Is(err, payout.ErrOrganizerNotFound) {
+			response.NotFound(c, "Organizer account not found")
+			return
+		}
+		if errors.Is(err, payout.ErrUnauthorized) {
+			response.Forbidden(c, "Organizer approval required")
+			return
+		}
+		log.Printf("payout.GetOrganizerBalance error: %v", err)
+		response.InternalServerError(c)
+		return
+	}
+
+	response.OK(c, "Operation successful", payoutdto.BalanceResponse{
+		OrganizerID:         balance.OrganizerID,
+		Currency:            balance.Currency,
+		AvailableAmount:     balance.AvailableAmount,
+		PendingPayoutAmount: balance.PendingPayoutAmount,
+		TotalEarnedAmount:   balance.TotalEarnedAmount,
+	})
 }
 
 // RequestPayout godoc
@@ -79,18 +116,23 @@ func (h *Handler) RequestPayout(c *gin.Context) {
 
 	newPayout, err := h.request.Execute(c.Request.Context(), input)
 	if err != nil {
-		if err == payout.ErrInvalidPayout {
+		if errors.Is(err, payout.ErrInvalidPayout) {
 			response.ValidationFail(c, "Invalid payout request")
 			return
 		}
-		if err == payout.ErrOrganizerNotFound {
+		if errors.Is(err, payout.ErrInsufficientBalance) {
+			response.Fail(c, http.StatusBadRequest, "INSUFFICIENT_BALANCE", "Insufficient available balance")
+			return
+		}
+		if errors.Is(err, payout.ErrOrganizerNotFound) {
 			response.NotFound(c, "Organizer account not found")
 			return
 		}
-		if err == payout.ErrUnauthorized {
+		if errors.Is(err, payout.ErrUnauthorized) {
 			response.Forbidden(c, "Organizer approval required")
 			return
 		}
+		log.Printf("payout.GetOrganizerBalance error: %v", err)
 		response.InternalServerError(c)
 		return
 	}
@@ -201,11 +243,16 @@ func (h *Handler) ListPayouts(c *gin.Context) {
 			response.NotFound(c, "Organizer account not found")
 			return
 		}
+		if errors.Is(err, payout.ErrUnauthorized) {
+			response.Forbidden(c, "Organizer approval required")
+			return
+		}
+		log.Printf("payout.ListPayouts error: %v", err)
 		response.InternalServerError(c)
 		return
 	}
 
-	var items []payoutdto.PayoutResponse
+	items := make([]payoutdto.PayoutResponse, 0, len(payouts))
 	for _, p := range payouts {
 		items = append(items, payoutdto.PayoutResponse{
 			ID:                 p.ID,
@@ -514,4 +561,3 @@ func (h *Handler) MarkFailed(c *gin.Context) {
 
 	response.OK(c, "Operation successful", res)
 }
-

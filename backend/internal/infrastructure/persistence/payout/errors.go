@@ -1,11 +1,11 @@
 package payout
 
-import "errors"
+import payoutdomain "github.com/Sam44556/ticket-booking/backend/internal/domain/payout"
 
 var (
-	ErrPayoutNotFound      = errors.New("payout not found")
-	ErrBalanceNotFound     = errors.New("organizer balance not found")
-	ErrInsufficientBalance = errors.New("insufficient available balance")
-	ErrInvalidPayoutStatus = errors.New("invalid payout status")
-	ErrDuplicatePayout     = errors.New("duplicate payout")
+	ErrPayoutNotFound      = payoutdomain.ErrPayoutNotFound
+	ErrBalanceNotFound     = payoutdomain.ErrBalanceNotFound
+	ErrInsufficientBalance = payoutdomain.ErrInsufficientBalance
+	ErrInvalidPayoutStatus = payoutdomain.ErrInvalidPayoutStatus
+	ErrDuplicatePayout     = payoutdomain.ErrPayoutAlreadyExists
 )

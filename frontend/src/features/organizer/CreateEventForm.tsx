@@ -1,54 +1,87 @@
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { useCreateEvent } from '../events/hooks';
+import { useCreateEvent, useUpdateEvent } from '../events/hooks';
 import { Button } from '../../components/ui/Button';
 import { Input } from '../../components/ui/Input';
+import { ErrorMessage } from '../../components/shared/ErrorMessage';
+import { getApiErrorMessage } from '../../lib/axios';
+import type { Event } from '../../types/api';
 
 const eventSchema = z.object({
   name: z.string().min(3, 'Name must be at least 3 characters'),
   description: z.string().min(10, 'Description must be at least 10 characters'),
-  venue: z.string().min(3, 'Venue is required'),
-  venueAddress: z.string().min(3, 'Please enter a city or address'),
+  venue: z.string().min(2, 'Venue is required'),
+  venueAddress: z.string().min(2, 'Please enter a city or address'),
   category: z.string().min(2, 'Choose an event category'),
   startDate: z.string().min(1, 'Choose a start date and time'),
   endDate: z.string().min(1, 'Choose an end date and time'),
-  imageUrl: z.string().url().optional().or(z.literal('')),
+  imageUrl: z.string().url('Enter a valid image URL').optional().or(z.literal('')),
 });
 
 type EventFormData = z.infer<typeof eventSchema>;
 
 interface CreateEventFormProps {
+  event?: Event;
   onSuccess: () => void;
 }
 
-export function CreateEventForm({ onSuccess }: CreateEventFormProps) {
-  const { mutate: createEvent, isPending } = useCreateEvent();
-  
+function toDateTimeLocal(value?: string): string {
+  if (!value) return '';
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return '';
+  const offset = date.getTimezoneOffset() * 60000;
+  return new Date(date.getTime() - offset).toISOString().slice(0, 16);
+}
+
+export function CreateEventForm({ event, onSuccess }: CreateEventFormProps) {
+  const { mutate: createEvent, isPending: isCreating, error: createError } = useCreateEvent();
+  const { mutate: updateEvent, isPending: isUpdating, error: updateError } = useUpdateEvent(event?.id ?? '');
+  const isEditing = !!event;
+  const isPending = isCreating || isUpdating;
+  const activeError = isEditing ? updateError : createError;
+
   const {
     register,
     handleSubmit,
     formState: { errors },
   } = useForm<EventFormData>({
     resolver: zodResolver(eventSchema),
+    defaultValues: event
+      ? {
+          name: event.name,
+          description: event.description,
+          venue: event.venue,
+          venueAddress: event.venueAddress ?? '',
+          category: event.category ?? '',
+          startDate: toDateTimeLocal(event.startDate),
+          endDate: toDateTimeLocal(event.endDate),
+          imageUrl: event.imageUrl ?? '',
+        }
+      : undefined,
   });
 
   const onSubmit = (data: EventFormData) => {
-    createEvent(
-      {
-        ...data,
-        imageUrl: data.imageUrl || undefined,
-      },
-      {
-        onSuccess: () => {
-          onSuccess();
-        },
-      }
-    );
+    const payload = {
+      ...data,
+      imageUrl: data.imageUrl || undefined,
+    };
+
+    if (isEditing) {
+      updateEvent(payload, { onSuccess });
+      return;
+    }
+
+    createEvent(payload, { onSuccess });
   };
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+    <form onSubmit={handleSubmit(onSubmit)} className="event-form space-y-4">
+      {activeError && (
+        <ErrorMessage
+          message={getApiErrorMessage(activeError, `Could not ${isEditing ? 'update' : 'create'} event.`)}
+        />
+      )}
       <Input
         label="Event Name"
         placeholder="Summer Music Festival"
@@ -125,7 +158,7 @@ export function CreateEventForm({ onSuccess }: CreateEventFormProps) {
 
       <div className="flex justify-end space-x-2">
         <Button type="submit" isLoading={isPending}>
-          Create Event
+          {isEditing ? 'Save Changes' : 'Create Event'}
         </Button>
       </div>
     </form>

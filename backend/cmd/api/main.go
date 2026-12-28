@@ -12,6 +12,7 @@ import (
 	"github.com/gin-gonic/gin"
 
 	// Application layer
+	adminapp "github.com/Sam44556/ticket-booking/backend/internal/application/admin"
 	authapp "github.com/Sam44556/ticket-booking/backend/internal/application/auth"
 	bookingapp "github.com/Sam44556/ticket-booking/backend/internal/application/booking"
 	checkinapp "github.com/Sam44556/ticket-booking/backend/internal/application/checkin"
@@ -26,6 +27,7 @@ import (
 	"github.com/Sam44556/ticket-booking/backend/internal/config"
 
 	// Handlers
+	adminhandler "github.com/Sam44556/ticket-booking/backend/internal/delivery/http/handler/admin"
 	authhandler "github.com/Sam44556/ticket-booking/backend/internal/delivery/http/handler/auth"
 	bookinghandler "github.com/Sam44556/ticket-booking/backend/internal/delivery/http/handler/booking"
 	checkinhandler "github.com/Sam44556/ticket-booking/backend/internal/delivery/http/handler/checkin"
@@ -42,6 +44,7 @@ import (
 
 	// Infrastructure
 	"github.com/Sam44556/ticket-booking/backend/internal/infrastructure/database"
+	adminpersistence "github.com/Sam44556/ticket-booking/backend/internal/infrastructure/persistence/admin"
 	bookingpersistence "github.com/Sam44556/ticket-booking/backend/internal/infrastructure/persistence/booking"
 	checkinpersistence "github.com/Sam44556/ticket-booking/backend/internal/infrastructure/persistence/checkin"
 	eventpersistence "github.com/Sam44556/ticket-booking/backend/internal/infrastructure/persistence/event"
@@ -93,10 +96,15 @@ func main() {
 	defer db.Close()
 	log.Println("✅ Connected to PostgreSQL database")
 
+	if _, err := db.Exec(ctx, "ALTER TABLE organizers ADD COLUMN IF NOT EXISTS verification_document TEXT"); err != nil {
+		log.Printf("⚠️ Could not ensure verification_document column: %v", err)
+	}
+
 	// 3. Create JWT service
 	jwtService := security.NewJWTService(cfg.JWTSecret, 24*time.Hour)
 
 	// 4. Create repositories
+	adminRepo := adminpersistence.NewAdminRepository(db)
 	userRepo := userpersistence.NewUserRepository(db)
 	organizerRepo := organizerpersistence.NewOrganizerRepository(db)
 	eventRepo := eventpersistence.NewEventRepository(db)
@@ -124,12 +132,15 @@ func main() {
 	// 8. Create application use cases
 
 	// Auth use cases
+	getAdminStatsUseCase := adminapp.NewGetStatsUseCase(adminRepo)
 	registerUseCase := authapp.NewRegisterUseCase(userRepo)
 	loginUseCase := authapp.NewLoginUseCase(userRepo, jwtService)
+	refreshTokenUseCase := authapp.NewRefreshTokenUseCase(userRepo, jwtService)
 	getProfileUseCase := authapp.NewGetProfileUseCase(userRepo)
 
 	// Organizer use cases
 	registerOrganizerUseCase := organizerapp.NewRegisterUseCase(organizerRepo, userRepo)
+	listPendingOrganizersUseCase := organizerapp.NewListPendingUseCase(organizerRepo, userRepo)
 	getMyOrganizerUseCase := organizerapp.NewGetMyOrganizerUseCase(organizerRepo)
 	getOrganizerUseCase := organizerapp.NewGetOrganizerUseCase(organizerRepo, userRepo)
 	updateOrganizerUseCase := organizerapp.NewUpdateUseCase(organizerRepo)
@@ -167,18 +178,22 @@ func main() {
 
 	// POS use cases
 	assignStaffUseCase := posapp.NewAssignStaffUseCase(userRepo, organizerRepo, posRepo)
-	listStaffUseCase := posapp.NewListStaffUseCase(organizerRepo, posRepo)
-	updateStaffRoleUseCase := posapp.NewUpdateStaffRoleUseCase(organizerRepo, posRepo)
+	listStaffUseCase := posapp.NewListStaffUseCase(organizerRepo, posRepo, userRepo)
+	updateStaffRoleUseCase := posapp.NewUpdateStaffRoleUseCase(organizerRepo, posRepo, userRepo)
 	removeStaffUseCase := posapp.NewRemoveStaffUseCase(organizerRepo, posRepo)
 	sellTicketsUseCase := posapp.NewSellTicketsUseCase(userRepo, organizerRepo, eventRepo, posRepo, posTx, cashRefGen)
+	listPOSEventsUseCase := posapp.NewListOperatorEventsUseCase(posRepo)
+	listPOSSalesUseCase := posapp.NewListOperatorSalesUseCase(posRepo)
 
 	// Check-in use cases
 	scanTicketUseCase := checkinapp.NewScanTicketUseCase(ticketRepo, posRepo, checkinTx)
 	getCheckInUseCase := checkinapp.NewGetCheckInUseCase(checkinRepo)
 	listCheckInsUseCase := checkinapp.NewListCheckInsUseCase(checkinRepo)
+	listScannerEventsUseCase := checkinapp.NewListScannerEventsUseCase(posRepo)
 
 	// Payout use cases
 	requestPayoutUseCase := payoutapp.NewRequestPayoutUseCase(organizerRepo, payoutRepo, payoutTx, payoutRefGen)
+	getOrganizerBalanceUseCase := payoutapp.NewGetOrganizerBalanceUseCase(organizerRepo, payoutRepo)
 	getPayoutUseCase := payoutapp.NewGetPayoutUseCase(organizerRepo, payoutRepo)
 	listPayoutsUseCase := payoutapp.NewListPayoutsUseCase(organizerRepo, payoutRepo)
 	approvePayoutUseCase := payoutapp.NewApprovePayoutUseCase(userRepo, payoutRepo, payoutTx)
@@ -187,9 +202,11 @@ func main() {
 	markPayoutFailedUseCase := payoutapp.NewMarkPayoutFailedUseCase(userRepo, payoutRepo, payoutTx)
 
 	// 9. Create HTTP handlers
-	authHandler := authhandler.NewHandler(registerUseCase, loginUseCase, getProfileUseCase)
+	adminHandler := adminhandler.NewHandler(getAdminStatsUseCase)
+	authHandler := authhandler.NewHandler(registerUseCase, loginUseCase, refreshTokenUseCase, getProfileUseCase)
 	organizerHandler := organizerhandler.NewHandler(
 		registerOrganizerUseCase,
+		listPendingOrganizersUseCase,
 		getMyOrganizerUseCase,
 		getOrganizerUseCase,
 		updateOrganizerUseCase,
@@ -232,14 +249,18 @@ func main() {
 		updateStaffRoleUseCase,
 		removeStaffUseCase,
 		sellTicketsUseCase,
+		listPOSEventsUseCase,
+		listPOSSalesUseCase,
 	)
 	checkinHandler := checkinhandler.NewHandler(
 		scanTicketUseCase,
 		getCheckInUseCase,
 		listCheckInsUseCase,
+		listScannerEventsUseCase,
 	)
 	payoutHandler := payouthandler.NewHandler(
 		requestPayoutUseCase,
+		getOrganizerBalanceUseCase,
 		getPayoutUseCase,
 		listPayoutsUseCase,
 		approvePayoutUseCase,
@@ -286,6 +307,7 @@ func main() {
 	routes.Register(
 		router,
 		routes.Handlers{
+			Admin:     adminHandler,
 			Auth:      authHandler,
 			Organizer: organizerHandler,
 			Event:     eventHandler,
@@ -306,7 +328,7 @@ func main() {
 		Addr:              ":" + cfg.AppPort,
 		Handler:           router,
 		ReadHeaderTimeout: 5 * time.Second,
-		WriteTimeout:      10 * time.Second,
+		WriteTimeout:      30 * time.Second,
 		IdleTimeout:       120 * time.Second,
 	}
 

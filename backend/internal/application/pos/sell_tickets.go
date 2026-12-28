@@ -48,9 +48,10 @@ type SellTicketsInput struct {
 	SoldByUserID string
 	EventID      string
 
-	BuyerName  string
-	BuyerEmail string
-	BuyerPhone string
+	BuyerName     string
+	BuyerEmail    string
+	BuyerPhone    string
+	PaymentMethod string
 
 	Items []CashSaleItem
 }
@@ -68,6 +69,12 @@ func (uc *SellTicketsUseCase) Execute(
 	}
 
 	if strings.TrimSpace(input.BuyerName) == "" {
+		input.BuyerName = "Walk-in Customer"
+	}
+	if input.PaymentMethod == "" {
+		input.PaymentMethod = "cash"
+	}
+	if input.PaymentMethod != "cash" && input.PaymentMethod != "card" {
 		return nil, ErrInvalidSale
 	}
 
@@ -133,6 +140,7 @@ func (uc *SellTicketsUseCase) Execute(
 			BuyerName:     input.BuyerName,
 			BuyerEmail:    input.BuyerEmail,
 			BuyerPhone:    input.BuyerPhone,
+			PaymentMethod: input.PaymentMethod,
 			Items:         input.Items,
 			CashReference: cashReference,
 			Now:           now,

@@ -33,4 +33,6 @@ func registerProtectedEventRoutes(
 	events.DELETE("/:id", handler.Delete)
 	events.POST("/:id/publish", handler.Publish)
 	events.POST("/:id/cancel", handler.Cancel)
+
+	router.GET("/organizer/events", middleware.RequireRoles("organizer"), handler.ListMine)
 }

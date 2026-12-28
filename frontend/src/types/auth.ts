@@ -6,6 +6,7 @@ export interface User {
   fullName: string;
   phone: string;
   role: UserRole;
+  isActive?: boolean;
   createdAt: string;
   updatedAt: string;
 }
@@ -20,6 +21,7 @@ export interface RegisterRequest {
   password: string;
   fullName: string;
   phone: string;
+  role?: 'customer' | 'organizer';
 }
 
 export interface AuthResponse {
@@ -28,12 +30,10 @@ export interface AuthResponse {
 }
 
 export interface OrganizerRegisterRequest {
-  businessName: string;
-  businessEmail: string;
-  businessPhone: string;
-  businessAddress: string;
-  tinNumber: string;
-  bankAccountName: string;
-  bankAccountNumber: string;
-  bankName: string;
+  organizationName: string;
+  contactEmail: string;
+  contactPhone: string;
+  description: string;
+  address: string;
+  verificationDocument: string;
 }

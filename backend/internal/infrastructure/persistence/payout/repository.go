@@ -2,6 +2,7 @@ package payout
 
 import (
 	"context"
+	"database/sql"
 	"encoding/json"
 	"errors"
 
@@ -39,6 +40,10 @@ const payoutColumns = `
 	updated_at
 `
 
+func nullableString(s string) sql.NullString {
+	return sql.NullString{String: s, Valid: s != ""}
+}
+
 func (r *PayoutRepository) CreatePayout(
 	ctx context.Context,
 	item *payoutdomain.Payout,
@@ -67,14 +72,14 @@ func (r *PayoutRepository) CreatePayout(
 		item.OrganizerID,
 		item.BalanceID,
 		item.RequestedBy,
-		item.ReviewedBy,
+		nullableString(item.ReviewedBy),
 		item.Amount,
 		item.Currency,
 		item.Method,
 		destinationJSON,
 		item.Status,
-		item.AdminNote,
-		item.ExternalReference,
+		nullableString(item.AdminNote),
+		nullableString(item.ExternalReference),
 		item.CreatedAt,
 		item.UpdatedAt,
 	)
@@ -190,10 +195,10 @@ func (r *PayoutRepository) UpdatePayout(
 
 	result, err := r.db.Exec(ctx, query,
 		item.ID,
-		item.ReviewedBy,
+		nullableString(item.ReviewedBy),
 		item.Status,
-		item.AdminNote,
-		item.ExternalReference,
+		nullableString(item.AdminNote),
+		nullableString(item.ExternalReference),
 		destinationJSON,
 		item.UpdatedAt,
 	)
@@ -213,8 +218,8 @@ func (r *PayoutRepository) GetBalanceByOrganizerID(
 	currency string,
 ) (*payoutdomain.OrganizerBalance, error) {
 	query := `
-		SELECT id, organizer_id, currency, available_amount,
-			   pending_payout_amount, created_at, updated_at
+		SELECT id, organizer_id, currency, available_amount::bigint,
+			   pending_payout_amount::bigint, created_at, updated_at
 		FROM organizer_balances
 		WHERE organizer_id = $1 AND currency = $2
 	`
@@ -279,7 +284,7 @@ func (r *PayoutRepository) CreateBalanceTransaction(
 		item.Currency,
 		item.SourceType,
 		item.SourceID,
-		item.Description,
+		nullableString(item.Description),
 		item.CreatedAt,
 	)
 
@@ -291,7 +296,7 @@ func (r *PayoutRepository) GetTransactionsByOrganizerID(
 	organizerID string,
 ) ([]payoutdomain.BalanceTransaction, error) {
 	query := `
-		SELECT id, organizer_id, balance_id, transaction_type, amount,
+		SELECT id, organizer_id, balance_id, transaction_type, amount::bigint,
 			   currency, source_type, source_id, description, created_at
 		FROM balance_transactions
 		WHERE organizer_id = $1

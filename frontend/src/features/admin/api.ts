@@ -3,16 +3,16 @@ import type { Organizer, DashboardStats } from '../../types/api';
 
 export const adminApi = {
   getPendingOrganizers: async (): Promise<Organizer[]> => {
-    const response = await api.get<Organizer[]>('/admin/organizers/pending');
+    const response = await api.get<Organizer[]>('/organizers/pending');
     return response.data;
   },
 
   approveOrganizer: async (organizerId: string): Promise<void> => {
-    await api.post(`/admin/organizers/${organizerId}/approve`);
+    await api.post(`/organizers/${organizerId}/approve`);
   },
 
   rejectOrganizer: async (organizerId: string): Promise<void> => {
-    await api.post(`/admin/organizers/${organizerId}/reject`);
+    await api.post(`/organizers/${organizerId}/reject`);
   },
 
   getDashboardStats: async (): Promise<DashboardStats> => {

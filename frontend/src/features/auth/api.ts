@@ -3,7 +3,6 @@ import type {
   LoginRequest, 
   RegisterRequest, 
   AuthResponse, 
-  OrganizerRegisterRequest,
   User 
 } from '../../types/auth';
 
@@ -21,12 +20,16 @@ export const authApi = {
     return response.data;
   },
 
+  refreshSession: async (): Promise<AuthResponse> => {
+    const response = await api.post<{
+      accessToken: string;
+      user: User;
+    }>('/auth/refresh');
+    return { token: response.data.accessToken, user: response.data.user };
+  },
+
   getProfile: async (): Promise<User> => {
     const response = await api.get<User>('/auth/profile');
     return response.data;
-  },
-
-  registerOrganizer: async (data: OrganizerRegisterRequest): Promise<void> => {
-    await api.post('/organizers/register', data);
   },
 };

@@ -31,6 +31,9 @@ func (uc *ListPayoutsUseCase) Execute(
 	if err != nil {
 		return nil, ErrOrganizerNotFound
 	}
+	if !organizer.CanManageEvents() {
+		return nil, ErrUnauthorized
+	}
 
 	return uc.payouts.GetPayoutsByOrganizerID(ctx, organizer.ID)
 }

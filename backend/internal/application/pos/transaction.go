@@ -14,13 +14,14 @@ type CashSaleItem struct {
 }
 
 type CashSaleCommand struct {
-	EventID      string
-	OrganizerID  string
-	SoldByUserID string
+	EventID       string
+	OrganizerID   string
+	SoldByUserID  string
 
-	BuyerName  string
-	BuyerEmail string
-	BuyerPhone string
+	BuyerName     string
+	BuyerEmail    string
+	BuyerPhone    string
+	PaymentMethod string
 
 	Items []CashSaleItem
 
@@ -28,9 +29,18 @@ type CashSaleCommand struct {
 	Now           time.Time
 }
 
+type IssuedTicket struct {
+	ID         string
+	TicketCode string
+	QRCode     string
+	TicketName string
+}
+
 type CashSaleResult struct {
-	Booking *bookingdomain.Booking
-	Payment *paymentdomain.Payment
+	Booking       *bookingdomain.Booking
+	Payment       *paymentdomain.Payment
+	Tickets       []string
+	IssuedTickets []IssuedTicket
 }
 
 type POSTransaction interface {

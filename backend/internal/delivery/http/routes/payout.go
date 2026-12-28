@@ -17,6 +17,7 @@ func registerPayoutRoutes(
 	organizer := payouts.Group("")
 	organizer.Use(middleware.RequireRoles("organizer"))
 
+	organizer.GET("/balance", handler.GetOrganizerBalance)
 	organizer.POST("", handler.RequestPayout)
 	organizer.GET("", handler.ListPayouts)
 	organizer.GET("/:id", handler.GetPayout)

@@ -25,4 +25,5 @@ func registerProtectedAuthRoutes(
 
 	// Protected routes
 	auth.GET("/profile", handler.GetProfile)
+	auth.POST("/refresh", handler.RefreshToken)
 }

@@ -11,16 +11,17 @@ const (
 )
 
 type Organizer struct {
-	ID                 string
-	UserID             string
-	OrganizationName   string
-	ContactEmail       string
-	ContactPhone       string
-	Description        string
-	Address            string
-	VerificationStatus VerificationStatus
-	CreatedAt          time.Time
-	UpdatedAt          time.Time
+	ID                   string
+	UserID               string
+	OrganizationName     string
+	ContactEmail         string
+	ContactPhone         string
+	Description          string
+	Address              string
+	VerificationDocument string
+	VerificationStatus   VerificationStatus
+	CreatedAt            time.Time
+	UpdatedAt            time.Time
 }
 
 func (o *Organizer) Validate() error {

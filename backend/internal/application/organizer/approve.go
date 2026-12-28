@@ -58,10 +58,26 @@ func (uc *ApproveUseCase) Execute(
 		return nil, err
 	}
 
-	// 5. Update timestamp.
+	// 5. Grant the organizer role before marking the application approved.
+	// If saving the application fails, organizer routes remain blocked by its pending status.
+	applicant, err := uc.users.GetByID(ctx, existing.UserID)
+	if err != nil {
+		if errors.Is(err, user.ErrUserNotFound) {
+			return nil, ErrUserNotFound
+		}
+		return nil, err
+	}
+	applicant.Role = user.RoleOrganizer
+	applicant.IsActive = true
+	applicant.UpdatedAt = time.Now()
+	if err := uc.users.Update(ctx, applicant); err != nil {
+		return nil, err
+	}
+
+	// 6. Update timestamp.
 	existing.UpdatedAt = time.Now()
 
-	// 6. Save the updated organizer.
+	// 7. Save the updated organizer.
 	if err := uc.organizers.Update(ctx, existing); err != nil {
 		return nil, err
 	}

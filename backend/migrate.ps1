@@ -23,7 +23,8 @@ $migrations = @(
     "005_create_payments.sql",
     "006_create_tickets_and_checkins.sql",
     "007_create_organizer_balances.sql",
-    "008_create_payouts.sql"
+    "008_create_payouts.sql",
+    "009_add_organizer_verification_document.sql"
 )
 
 $completed = 0

@@ -25,9 +25,10 @@ func NewGetUseCase(
 func (uc *GetUseCase) Execute(
 	ctx context.Context,
 	userID string,
+	userRole string,
 	eventID string,
 ) (*eventdomain.Event, error) {
-	if userID == "" {
+	if userID == "" || userRole != "organizer" {
 		return uc.events.GetPublishedByID(ctx, eventID)
 	}
 

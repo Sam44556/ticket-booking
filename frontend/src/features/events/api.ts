@@ -32,12 +32,15 @@ function mapTicket(ticket: Record<string, unknown>): TicketType {
     id: String(ticket.id ?? ''),
     eventId: String(ticket.eventId ?? ''),
     name: String(ticket.name ?? 'Ticket'),
+    type: (ticket.type as TicketType['type']) || 'regular',
     description: String(ticket.description ?? ''),
     priceInCents: Number(ticket.priceInCents ?? ticket.price ?? 0),
     quantity,
     quantitySold: sold + reserved,
+    maxPerOrder: Number(ticket.maxPerOrder ?? 10),
     salesStartDate: String(ticket.salesStartsAt ?? ticket.salesStartDate ?? ''),
     salesEndDate: String(ticket.salesEndsAt ?? ticket.salesEndDate ?? ''),
+    isActive: ticket.isActive === undefined ? true : Boolean(ticket.isActive),
     createdAt: String(ticket.createdAt ?? ''),
     updatedAt: String(ticket.updatedAt ?? ''),
   };
@@ -50,8 +53,9 @@ export const eventsApi = {
       { params }
     );
     const pageData = Array.isArray(response.data) ? undefined : response.data;
-    const events = pageData?.data ?? response.data as BackendEvent[];
-    const mapped = (events ?? []).map(mapEvent);
+    const rawEvents = pageData?.data ?? response.data;
+    const events = Array.isArray(rawEvents) ? rawEvents : [];
+    const mapped = events.map(mapEvent);
     const page = params?.page ?? 1;
     const limit = params?.limit ?? Math.max(mapped.length, 1);
 
@@ -66,6 +70,21 @@ export const eventsApi = {
     };
   },
 
+  getOrganizerEvents: async (): Promise<PaginatedResponse<Event>> => {
+    const response = await api.get<BackendEvent[]>('/organizer/events');
+    const events = Array.isArray(response.data) ? response.data : [];
+    const mapped = events.map(mapEvent);
+    return {
+      data: mapped,
+      pagination: {
+        page: 1,
+        limit: Math.max(mapped.length, 1),
+        totalPages: 1,
+        totalItems: mapped.length,
+      },
+    };
+  },
+
   getEvent: async (id: string): Promise<Event> => {
     const response = await api.get<BackendEvent>(`/events/${id}`);
     return mapEvent(response.data);
@@ -73,7 +92,8 @@ export const eventsApi = {
 
   getEventTickets: async (eventId: string): Promise<TicketType[]> => {
     const response = await api.get<Record<string, unknown>[]>(`/events/${eventId}/tickets`);
-    return (response.data ?? []).map(mapTicket);
+    const tickets = Array.isArray(response.data) ? response.data : [];
+    return tickets.map(mapTicket);
   },
 
   createEvent: async (data: CreateEventRequest): Promise<Event> => {

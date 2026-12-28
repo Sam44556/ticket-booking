@@ -32,6 +32,9 @@ func (uc *GetPayoutUseCase) Execute(
 	if err != nil {
 		return nil, ErrOrganizerNotFound
 	}
+	if !organizer.CanManageEvents() {
+		return nil, ErrUnauthorized
+	}
 
 	result, err := uc.payouts.GetPayoutByID(ctx, payoutID)
 	if err != nil {

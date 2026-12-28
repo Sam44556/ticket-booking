@@ -1,5 +1,5 @@
 package ticket
 
-import "errors"
+import ticketdomain "github.com/Sam44556/ticket-booking/backend/internal/domain/ticket"
 
-var ErrTicketTypeNotFound = errors.New("ticket type not found")
+var ErrTicketTypeNotFound = ticketdomain.ErrTicketTypeNotFound

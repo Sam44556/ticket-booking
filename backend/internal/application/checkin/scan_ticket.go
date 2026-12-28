@@ -77,6 +77,9 @@ func (uc *ScanTicketUseCase) Execute(
 	}
 
 	// 4. Check the current ticket status.
+	if ticket.Status == "used" {
+		return nil, errors.Join(ErrTicketNotValid, ErrTicketAlreadyUsed)
+	}
 	if ticket.Status != "valid" {
 		return nil, ErrTicketNotValid
 	}

@@ -7,6 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '../../components/ui/Ca
 import { Button } from '../../components/ui/Button';
 import { LoadingSpinner } from '../../components/shared/LoadingSpinner';
 import { ErrorMessage } from '../../components/shared/ErrorMessage';
+import { getApiErrorMessage } from '../../lib/axios';
 import { formatDateTime, formatCurrency } from '../../utils/format';
 
 export function BookingDetailPage() {
@@ -15,8 +16,9 @@ export function BookingDetailPage() {
   
   const { data: booking, isLoading, error } = useBooking(id!);
   const { mutate: createPayment, isPending: isCreatingPayment, error: paymentError } = useCreatePayment();
-  const { mutate: processPayment, isPending: isProcessing } = useProcessPayment();
+  const { mutate: processPayment, isPending: isProcessing, error: processError } = useProcessPayment();
   const { mutate: cancelBooking, isPending: isCancelling } = useCancelBooking();
+  const activePaymentError = paymentError || processError;
 
   if (isLoading) return <Layout><LoadingSpinner /></Layout>;
   if (error || !booking) return <Layout><ErrorMessage message="Booking not found" /></Layout>;
@@ -116,7 +118,11 @@ export function BookingDetailPage() {
               <div className="border-t pt-4 space-y-2">
                 {booking.status === 'pending' && (
                   <>
-                    {paymentError && <p className="form-error">Payment couldn’t be started. Please try again.</p>}
+                    {activePaymentError && (
+                      <p className="form-error">
+                        {getApiErrorMessage(activePaymentError, 'Payment couldn’t be started. Please try again.')}
+                      </p>
+                    )}
                     <Button
                       className="w-full"
                       size="lg"

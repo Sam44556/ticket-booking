@@ -49,3 +49,31 @@ func AuthMiddleware(verifier authapp.TokenVerifier) gin.HandlerFunc {
 		c.Next()
 	}
 }
+
+// OptionalAuthMiddleware extracts user claims when a valid Bearer token is provided,
+// allowing public endpoints to tailor responses without rejecting unauthenticated callers.
+func OptionalAuthMiddleware(verifier authapp.TokenVerifier) gin.HandlerFunc {
+	return func(c *gin.Context) {
+		authHeader := c.GetHeader("Authorization")
+		if authHeader == "" {
+			c.Next()
+			return
+		}
+
+		parts := strings.Fields(authHeader)
+		if len(parts) != 2 || !strings.EqualFold(parts[0], "Bearer") {
+			c.Next()
+			return
+		}
+
+		claims, err := verifier.Verify(parts[1])
+		if err != nil {
+			c.Next()
+			return
+		}
+
+		c.Set(UserIDKey, claims.UserID)
+		c.Set(UserRoleKey, claims.Role)
+		c.Next()
+	}
+}

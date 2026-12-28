@@ -55,8 +55,12 @@ describe('frontend ticket workflows', () => {
   it('submits a payout request and exposes API rejection', async () => {
     mockedApi.post.mockRejectedValueOnce(new Error('Insufficient available balance'));
 
-    await expect(payoutsApi.requestPayout({ amountInCents: 50000 })).rejects.toThrow(
-      'Insufficient available balance'
-    );
+    await expect(
+      payoutsApi.requestPayout({
+        amountInCents: 50000,
+        method: 'bank_transfer',
+        destinationDetails: { account: '1000123456' },
+      })
+    ).rejects.toThrow('Insufficient available balance');
   });
 });

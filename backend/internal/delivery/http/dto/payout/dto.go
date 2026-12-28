@@ -41,13 +41,11 @@ type PayoutResponse struct {
 }
 
 type BalanceResponse struct {
-	ID                  string    `json:"id"`
-	OrganizerID         string    `json:"organizer_id"`
-	Currency            string    `json:"currency"`
-	AvailableAmount     int64     `json:"available_amount"`
-	PendingPayoutAmount int64     `json:"pending_payout_amount"`
-	CreatedAt           time.Time `json:"created_at"`
-	UpdatedAt           time.Time `json:"updated_at"`
+	OrganizerID         string `json:"organizer_id"`
+	Currency            string `json:"currency"`
+	AvailableAmount     int64  `json:"available_amount"`
+	PendingPayoutAmount int64  `json:"pending_payout_amount"`
+	TotalEarnedAmount   int64  `json:"total_earned_amount"`
 }
 
 type ListPayoutsQuery struct {

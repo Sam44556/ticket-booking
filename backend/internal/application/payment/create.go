@@ -2,11 +2,13 @@ package payment
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"time"
 
 	"github.com/Sam44556/ticket-booking/backend/internal/domain/booking"
 	"github.com/Sam44556/ticket-booking/backend/internal/domain/payment"
+	"github.com/google/uuid"
 )
 
 type CreatePaymentInput struct {
@@ -39,19 +41,27 @@ func NewCreatePaymentUseCase(
 
 func (uc *CreatePaymentUseCase) Execute(ctx context.Context, input CreatePaymentInput) (*CreatePaymentOutput, error) {
 	// Check idempotency - if payment already exists with this key, return it
-	existingPayment, err := uc.paymentRepo.GetByIdempotencyKey(ctx, input.IdempotencyKey)
-	if err == nil && existingPayment != nil {
-		return &CreatePaymentOutput{
-			PaymentID: existingPayment.ID,
-			Amount:    existingPayment.Amount,
-			Status:    existingPayment.Status,
-			CreatedAt: existingPayment.CreatedAt,
-		}, nil
+	if input.IdempotencyKey != "" {
+		existingPayment, err := uc.paymentRepo.GetByIdempotencyKey(ctx, input.IdempotencyKey)
+		if err == nil && existingPayment != nil {
+			return &CreatePaymentOutput{
+				PaymentID: existingPayment.ID,
+				Amount:    existingPayment.Amount,
+				Status:    existingPayment.Status,
+				CreatedAt: existingPayment.CreatedAt,
+			}, nil
+		}
+		if err != nil && !errors.Is(err, payment.ErrPaymentNotFound) {
+			return nil, fmt.Errorf("failed to check idempotency key: %w", err)
+		}
 	}
 
 	// Get booking
 	bkg, err := uc.bookingRepo.GetByID(ctx, input.BookingID)
 	if err != nil {
+		if errors.Is(err, booking.ErrBookingNotFound) {
+			return nil, booking.ErrBookingNotFound
+		}
 		return nil, fmt.Errorf("failed to get booking: %w", err)
 	}
 
@@ -73,6 +83,7 @@ func (uc *CreatePaymentUseCase) Execute(ctx context.Context, input CreatePayment
 
 	// Create payment
 	pmt := &payment.Payment{
+		ID:             uuid.New().String(),
 		BookingID:      input.BookingID,
 		Amount:         bkg.TotalAmount,
 		Method:         input.Method,

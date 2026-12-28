@@ -1,8 +1,8 @@
 package pos
 
-import "errors"
+import posdomain "github.com/Sam44556/ticket-booking/backend/internal/domain/pos"
 
 var (
-	ErrStaffNotFound      = errors.New("POS staff not found")
-	ErrStaffAlreadyExists = errors.New("POS staff already assigned")
+	ErrStaffNotFound      = posdomain.ErrStaffNotFound
+	ErrStaffAlreadyExists = posdomain.ErrStaffAlreadyExists
 )

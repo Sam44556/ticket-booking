@@ -68,4 +68,46 @@ func TestLoginUseCase(t *testing.T) {
 			t.Fatalf("expected inactive, got %v", err)
 		}
 	})
+
+	t.Run("allows a pending organizer account to sign in to check approval status", func(t *testing.T) {
+		pendingOrg := newFakeUserRepo()
+		pendingOrg.add(&user.User{
+			ID:           "org-user-1",
+			Email:        "pending-org@example.com",
+			PasswordHash: string(hash),
+			Role:         user.RoleOrganizer,
+			IsActive:     false,
+		})
+		uc := NewLoginUseCase(pendingOrg, fakeTokens{token: "pending-jwt"})
+		out, err := uc.Execute(ctx, LoginInput{Email: "pending-org@example.com", Password: "correct-horse"})
+		if err != nil {
+			t.Fatalf("expected pending organizer login to succeed, got %v", err)
+		}
+		if out.User.Role != user.RoleOrganizer || out.User.IsActive {
+			t.Fatalf("unexpected user: %+v", out.User)
+		}
+	})
+}
+
+func TestRefreshTokenUseCase(t *testing.T) {
+	ctx := context.Background()
+	repo := newFakeUserRepo()
+	applicant := &user.User{
+		ID: "user-1", Email: "ada@example.com", Role: user.RoleOrganizer, IsActive: true,
+	}
+	repo.add(applicant)
+
+	out, err := NewRefreshTokenUseCase(repo, fakeTokens{token: "refreshed-token"}).Execute(ctx, applicant.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if out.Token != "refreshed-token" || out.User.Role != user.RoleOrganizer {
+		t.Fatalf("unexpected refreshed session: %+v", out)
+	}
+
+	applicant.IsActive = false
+	_, err = NewRefreshTokenUseCase(repo, fakeTokens{}).Execute(ctx, applicant.ID)
+	if !errors.Is(err, user.ErrUserInactive) {
+		t.Fatalf("expected inactive account error, got %v", err)
+	}
 }

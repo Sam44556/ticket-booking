@@ -274,6 +274,7 @@ func (r *TicketRepository) GetTicketForCheckIn(
 		INNER JOIN ticket_types tt ON t.ticket_type_id = tt.id
 		INNER JOIN events e ON tt.event_id = e.id
 		WHERE t.qr_token::text = $1
+		   OR UPPER(t.ticket_code) = UPPER($1)
 	`
 
 	var result checkinapp.TicketForCheckIn

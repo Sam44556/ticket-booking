@@ -39,9 +39,10 @@ func (r *OrganizerRepository) Create(
 			contact_phone,
 			description,
 			address,
+			verification_document,
 			verification_status
 		)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
 	`
 
 	_, err := r.db.Exec(
@@ -54,6 +55,7 @@ func (r *OrganizerRepository) Create(
 		sqlNullString(organizer.ContactPhone),
 		sqlNullString(organizer.Description),
 		sqlNullString(organizer.Address),
+		sqlNullString(organizer.VerificationDocument),
 		organizer.VerificationStatus,
 	)
 
@@ -75,6 +77,7 @@ func (r *OrganizerRepository) GetByID(
 			contact_phone,
 			description,
 			address,
+			verification_document,
 			verification_status,
 			created_at,
 			updated_at
@@ -92,6 +95,7 @@ func (r *OrganizerRepository) GetByID(
 		&row.ContactPhone,
 		&row.Description,
 		&row.Address,
+		&row.VerificationDocument,
 		&row.VerificationStatus,
 		&row.CreatedAt,
 		&row.UpdatedAt,
@@ -123,6 +127,7 @@ func (r *OrganizerRepository) GetByUserID(
 			contact_phone,
 			description,
 			address,
+			verification_document,
 			verification_status,
 			created_at,
 			updated_at
@@ -140,6 +145,7 @@ func (r *OrganizerRepository) GetByUserID(
 		&row.ContactPhone,
 		&row.Description,
 		&row.Address,
+		&row.VerificationDocument,
 		&row.VerificationStatus,
 		&row.CreatedAt,
 		&row.UpdatedAt,
@@ -156,6 +162,60 @@ func (r *OrganizerRepository) GetByUserID(
 	return row.toDomain(), nil
 }
 
+func (r *OrganizerRepository) ListByVerificationStatus(
+	ctx context.Context,
+	status organizerdomain.VerificationStatus,
+) ([]*organizerdomain.Organizer, error) {
+	query := `
+		SELECT
+			id,
+			user_id,
+			organization_name,
+			contact_email,
+			contact_phone,
+			description,
+			address,
+			verification_document,
+			verification_status,
+			created_at,
+			updated_at
+		FROM organizers
+		WHERE verification_status = $1
+		ORDER BY created_at ASC
+	`
+
+	rows, err := r.db.Query(ctx, query, status)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	organizers := make([]*organizerdomain.Organizer, 0)
+	for rows.Next() {
+		var row organizerRow
+		if err := rows.Scan(
+			&row.ID,
+			&row.UserID,
+			&row.OrganizationName,
+			&row.ContactEmail,
+			&row.ContactPhone,
+			&row.Description,
+			&row.Address,
+			&row.VerificationDocument,
+			&row.VerificationStatus,
+			&row.CreatedAt,
+			&row.UpdatedAt,
+		); err != nil {
+			return nil, err
+		}
+		organizers = append(organizers, row.toDomain())
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return organizers, nil
+}
+
 // UPDATE ORGANIZER
 func (r *OrganizerRepository) Update(
 	ctx context.Context,
@@ -170,9 +230,10 @@ func (r *OrganizerRepository) Update(
 			contact_phone = $3,
 			description = $4,
 			address = $5,
-			verification_status = $6,
+			verification_document = $6,
+			verification_status = $7,
 			updated_at = NOW()
-		WHERE id = $7
+		WHERE id = $8
 	`
 
 	result, err := r.db.Exec(
@@ -183,6 +244,7 @@ func (r *OrganizerRepository) Update(
 		sqlNullString(organizer.ContactPhone),
 		sqlNullString(organizer.Description),
 		sqlNullString(organizer.Address),
+		sqlNullString(organizer.VerificationDocument),
 		organizer.VerificationStatus,
 		organizer.ID,
 	)

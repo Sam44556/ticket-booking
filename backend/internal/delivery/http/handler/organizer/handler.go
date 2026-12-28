@@ -1,7 +1,11 @@
 package organizer
 
 import (
+	"encoding/base64"
+	"io"
+	"log"
 	"net/http"
+	"strings"
 
 	"github.com/Sam44556/ticket-booking/backend/internal/application/organizer"
 	organizerdto "github.com/Sam44556/ticket-booking/backend/internal/delivery/http/dto/organizer"
@@ -11,17 +15,21 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
+const maxVerificationImageBytes = 2 << 20 // 2 MB
+
 type Handler struct {
-	register      *organizer.RegisterUseCase
+	register       *organizer.RegisterUseCase
+	listPending    *organizer.ListPendingUseCase
 	getMyOrganizer *organizer.GetMyOrganizerUseCase
-	getOrganizer  *organizer.GetOrganizerUseCase
-	update        *organizer.UpdateUseCase
-	approve       *organizer.ApproveUseCase
-	reject        *organizer.RejectUseCase
+	getOrganizer   *organizer.GetOrganizerUseCase
+	update         *organizer.UpdateUseCase
+	approve        *organizer.ApproveUseCase
+	reject         *organizer.RejectUseCase
 }
 
 func NewHandler(
 	register *organizer.RegisterUseCase,
+	listPending *organizer.ListPendingUseCase,
 	getMyOrganizer *organizer.GetMyOrganizerUseCase,
 	getOrganizer *organizer.GetOrganizerUseCase,
 	update *organizer.UpdateUseCase,
@@ -29,13 +37,126 @@ func NewHandler(
 	reject *organizer.RejectUseCase,
 ) *Handler {
 	return &Handler{
-		register:      register,
+		register:       register,
+		listPending:    listPending,
 		getMyOrganizer: getMyOrganizer,
-		getOrganizer:  getOrganizer,
-		update:        update,
-		approve:       approve,
-		reject:        reject,
+		getOrganizer:   getOrganizer,
+		update:         update,
+		approve:        approve,
+		reject:         reject,
 	}
+}
+
+func toOrganizerResponse(org *organizerdomain.Organizer) organizerdto.OrganizerResponse {
+	return organizerdto.OrganizerResponse{
+		ID:                   org.ID,
+		UserID:               org.UserID,
+		OrganizationName:     org.OrganizationName,
+		ContactEmail:         org.ContactEmail,
+		ContactPhone:         org.ContactPhone,
+		Description:          org.Description,
+		Address:              org.Address,
+		VerificationDocument: org.VerificationDocument,
+		VerificationStatus:   string(org.VerificationStatus),
+		CreatedAt:            org.CreatedAt,
+		UpdatedAt:            org.UpdatedAt,
+	}
+}
+
+func isAllowedImageDataURL(doc string) bool {
+	if len(doc) == 0 || len(doc) > 3*1024*1024 {
+		return false
+	}
+	for _, prefix := range []string{
+		"data:image/jpeg;base64,",
+		"data:image/jpg;base64,",
+		"data:image/png;base64,",
+		"data:image/webp;base64,",
+	} {
+		if strings.HasPrefix(doc, prefix) {
+			encoded := strings.TrimPrefix(doc, prefix)
+			_, err := base64.StdEncoding.DecodeString(encoded)
+			return err == nil
+		}
+	}
+	return false
+}
+
+func bindRegisterRequest(c *gin.Context) (organizerdto.RegisterOrganizerRequest, bool) {
+	var req organizerdto.RegisterOrganizerRequest
+	contentType := c.ContentType()
+	if strings.HasPrefix(contentType, "multipart/form-data") {
+		req.OrganizationName = strings.TrimSpace(c.PostForm("organization_name"))
+		req.ContactEmail = strings.TrimSpace(c.PostForm("contact_email"))
+		req.ContactPhone = strings.TrimSpace(c.PostForm("contact_phone"))
+		req.Description = strings.TrimSpace(c.PostForm("description"))
+		req.Address = strings.TrimSpace(c.PostForm("address"))
+
+		fileHeader, err := c.FormFile("verification_document")
+		if err != nil {
+			fileHeader, err = c.FormFile("photo")
+		}
+		if err == nil && fileHeader != nil {
+			if fileHeader.Size > maxVerificationImageBytes {
+				response.ValidationFail(c, "Verification photo must be 2 MB or smaller")
+				return req, false
+			}
+			f, openErr := fileHeader.Open()
+			if openErr != nil {
+				response.ValidationFail(c, "Could not read verification photo")
+				return req, false
+			}
+			defer f.Close()
+			raw, readErr := io.ReadAll(io.LimitReader(f, maxVerificationImageBytes+1))
+			if readErr != nil || len(raw) > maxVerificationImageBytes {
+				response.ValidationFail(c, "Verification photo must be 2 MB or smaller")
+				return req, false
+			}
+			mimeType := http.DetectContentType(raw)
+			if mimeType != "image/jpeg" && mimeType != "image/png" && mimeType != "image/webp" {
+				response.ValidationFail(c, "Verification photo must be a JPEG, PNG, or WebP image")
+				return req, false
+			}
+			req.VerificationDocument = "data:" + mimeType + ";base64," + base64.StdEncoding.EncodeToString(raw)
+		} else {
+			req.VerificationDocument = strings.TrimSpace(c.PostForm("verification_document"))
+		}
+		return req, true
+	}
+
+	if err := c.ShouldBindJSON(&req); err != nil {
+		response.ValidationFail(c, err.Error())
+		return req, false
+	}
+	return req, true
+}
+
+func (h *Handler) ListPending(c *gin.Context) {
+	userID, ok := middleware.GetUserID(c)
+	if !ok {
+		response.Unauthorized(c, "Authentication required")
+		return
+	}
+
+	organizers, err := h.listPending.Execute(c.Request.Context(), userID)
+	if err != nil {
+		if err == organizer.ErrUserNotFound {
+			response.NotFound(c, "User not found")
+			return
+		}
+		if err == organizer.ErrUnauthorized {
+			response.Forbidden(c, "Admin access required")
+			return
+		}
+		response.InternalServerError(c)
+		return
+	}
+
+	items := make([]organizerdto.OrganizerResponse, 0, len(organizers))
+	for _, org := range organizers {
+		items = append(items, toOrganizerResponse(org))
+	}
+	response.OK(c, "Operation successful", items)
 }
 
 // Register godoc
@@ -60,19 +181,29 @@ func (h *Handler) Register(c *gin.Context) {
 		return
 	}
 
-	var req organizerdto.RegisterOrganizerRequest
-	if err := c.ShouldBindJSON(&req); err != nil {
-		response.ValidationFail(c, err.Error())
+	req, ok := bindRegisterRequest(c)
+	if !ok {
+		return
+	}
+
+	if len(req.OrganizationName) < 2 || req.ContactEmail == "" || len(req.ContactPhone) < 7 {
+		response.ValidationFail(c, "Organization name, contact email, and contact phone are required")
+		return
+	}
+
+	if !isAllowedImageDataURL(req.VerificationDocument) {
+		response.ValidationFail(c, "A valid JPEG, PNG, or WebP verification photo (max 2 MB) is required")
 		return
 	}
 
 	input := organizer.RegisterInput{
-		UserID:           userID,
-		OrganizationName: req.OrganizationName,
-		ContactEmail:     req.ContactEmail,
-		ContactPhone:     req.ContactPhone,
-		Description:      req.Description,
-		Address:          req.Address,
+		UserID:               userID,
+		OrganizationName:     req.OrganizationName,
+		ContactEmail:         req.ContactEmail,
+		ContactPhone:         req.ContactPhone,
+		Description:          req.Description,
+		Address:              req.Address,
+		VerificationDocument: req.VerificationDocument,
 	}
 
 	newOrganizer, err := h.register.Execute(c.Request.Context(), input)
@@ -85,24 +216,12 @@ func (h *Handler) Register(c *gin.Context) {
 			response.Fail(c, http.StatusConflict, "ERROR", "Organizer account already exists")
 			return
 		}
+		log.Printf("organizer.Register error: %v", err)
 		response.InternalServerError(c)
 		return
 	}
 
-	res := organizerdto.OrganizerResponse{
-		ID:                 newOrganizer.ID,
-		UserID:             newOrganizer.UserID,
-		OrganizationName:   newOrganizer.OrganizationName,
-		ContactEmail:       newOrganizer.ContactEmail,
-		ContactPhone:       newOrganizer.ContactPhone,
-		Description:        newOrganizer.Description,
-		Address:            newOrganizer.Address,
-		VerificationStatus: string(newOrganizer.VerificationStatus),
-		CreatedAt:          newOrganizer.CreatedAt,
-		UpdatedAt:          newOrganizer.UpdatedAt,
-	}
-
-	response.Created(c, "Operation successful", res)
+	response.Created(c, "Operation successful", toOrganizerResponse(newOrganizer))
 }
 
 // GetMyOrganizer godoc
@@ -133,20 +252,7 @@ func (h *Handler) GetMyOrganizer(c *gin.Context) {
 		return
 	}
 
-	res := organizerdto.OrganizerResponse{
-		ID:                 org.ID,
-		UserID:             org.UserID,
-		OrganizationName:   org.OrganizationName,
-		ContactEmail:       org.ContactEmail,
-		ContactPhone:       org.ContactPhone,
-		Description:        org.Description,
-		Address:            org.Address,
-		VerificationStatus: string(org.VerificationStatus),
-		CreatedAt:          org.CreatedAt,
-		UpdatedAt:          org.UpdatedAt,
-	}
-
-	response.OK(c, "Operation successful", res)
+	response.OK(c, "Operation successful", toOrganizerResponse(org))
 }
 
 // GetOrganizer godoc
@@ -194,20 +300,7 @@ func (h *Handler) GetOrganizer(c *gin.Context) {
 		return
 	}
 
-	res := organizerdto.OrganizerResponse{
-		ID:                 org.ID,
-		UserID:             org.UserID,
-		OrganizationName:   org.OrganizationName,
-		ContactEmail:       org.ContactEmail,
-		ContactPhone:       org.ContactPhone,
-		Description:        org.Description,
-		Address:            org.Address,
-		VerificationStatus: string(org.VerificationStatus),
-		CreatedAt:          org.CreatedAt,
-		UpdatedAt:          org.UpdatedAt,
-	}
-
-	response.OK(c, "Operation successful", res)
+	response.OK(c, "Operation successful", toOrganizerResponse(org))
 }
 
 // Update godoc
@@ -237,13 +330,19 @@ func (h *Handler) Update(c *gin.Context) {
 		return
 	}
 
+	if req.VerificationDocument != "" && !isAllowedImageDataURL(req.VerificationDocument) {
+		response.ValidationFail(c, "Verification photo must be a valid JPEG, PNG, or WebP image (max 2 MB)")
+		return
+	}
+
 	input := organizer.UpdateInput{
-		UserID:           userID,
-		OrganizationName: req.OrganizationName,
-		ContactEmail:     req.ContactEmail,
-		ContactPhone:     req.ContactPhone,
-		Description:      req.Description,
-		Address:          req.Address,
+		UserID:               userID,
+		OrganizationName:     req.OrganizationName,
+		ContactEmail:         req.ContactEmail,
+		ContactPhone:         req.ContactPhone,
+		Description:          req.Description,
+		Address:              req.Address,
+		VerificationDocument: req.VerificationDocument,
 	}
 
 	updatedOrganizer, err := h.update.Execute(c.Request.Context(), input)
@@ -256,20 +355,7 @@ func (h *Handler) Update(c *gin.Context) {
 		return
 	}
 
-	res := organizerdto.OrganizerResponse{
-		ID:                 updatedOrganizer.ID,
-		UserID:             updatedOrganizer.UserID,
-		OrganizationName:   updatedOrganizer.OrganizationName,
-		ContactEmail:       updatedOrganizer.ContactEmail,
-		ContactPhone:       updatedOrganizer.ContactPhone,
-		Description:        updatedOrganizer.Description,
-		Address:            updatedOrganizer.Address,
-		VerificationStatus: string(updatedOrganizer.VerificationStatus),
-		CreatedAt:          updatedOrganizer.CreatedAt,
-		UpdatedAt:          updatedOrganizer.UpdatedAt,
-	}
-
-	response.OK(c, "Operation successful", res)
+	response.OK(c, "Operation successful", toOrganizerResponse(updatedOrganizer))
 }
 
 // Approve godoc
@@ -321,20 +407,7 @@ func (h *Handler) Approve(c *gin.Context) {
 		return
 	}
 
-	res := organizerdto.OrganizerResponse{
-		ID:                 approvedOrganizer.ID,
-		UserID:             approvedOrganizer.UserID,
-		OrganizationName:   approvedOrganizer.OrganizationName,
-		ContactEmail:       approvedOrganizer.ContactEmail,
-		ContactPhone:       approvedOrganizer.ContactPhone,
-		Description:        approvedOrganizer.Description,
-		Address:            approvedOrganizer.Address,
-		VerificationStatus: string(approvedOrganizer.VerificationStatus),
-		CreatedAt:          approvedOrganizer.CreatedAt,
-		UpdatedAt:          approvedOrganizer.UpdatedAt,
-	}
-
-	response.OK(c, "Operation successful", res)
+	response.OK(c, "Operation successful", toOrganizerResponse(approvedOrganizer))
 }
 
 // Reject godoc
@@ -386,19 +459,5 @@ func (h *Handler) Reject(c *gin.Context) {
 		return
 	}
 
-	res := organizerdto.OrganizerResponse{
-		ID:                 rejectedOrganizer.ID,
-		UserID:             rejectedOrganizer.UserID,
-		OrganizationName:   rejectedOrganizer.OrganizationName,
-		ContactEmail:       rejectedOrganizer.ContactEmail,
-		ContactPhone:       rejectedOrganizer.ContactPhone,
-		Description:        rejectedOrganizer.Description,
-		Address:            rejectedOrganizer.Address,
-		VerificationStatus: string(rejectedOrganizer.VerificationStatus),
-		CreatedAt:          rejectedOrganizer.CreatedAt,
-		UpdatedAt:          rejectedOrganizer.UpdatedAt,
-	}
-
-	response.OK(c, "Operation successful", res)
+	response.OK(c, "Operation successful", toOrganizerResponse(rejectedOrganizer))
 }
-

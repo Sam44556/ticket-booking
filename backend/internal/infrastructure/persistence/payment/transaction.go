@@ -195,7 +195,7 @@ func (m *PaymentTransactionManager) CompleteSuccessfulPayment(
 		SET available_amount = available_amount + $1,
 		    updated_at = $2
 		WHERE id = $3
-	`, float64(payment.Amount)/100.0, now, balanceID)
+	`, payment.Amount, now, balanceID)
 	if err != nil {
 		return fmt.Errorf("failed to credit balance: %w", err)
 	}
@@ -213,7 +213,7 @@ func (m *PaymentTransactionManager) CompleteSuccessfulPayment(
 			description
 		)
 		VALUES ($1, $2, 'ticket_sale_credit', $3, 'ETB', 'payment', $4, $5)
-	`, payment.OrganizerID, balanceID, float64(payment.Amount)/100.0, paymentID,
+	`, payment.OrganizerID, balanceID, payment.Amount, paymentID,
 		fmt.Sprintf("Payment for booking %s", payment.BookingID))
 	if err != nil {
 		return fmt.Errorf("failed to record balance transaction: %w", err)
@@ -361,7 +361,7 @@ func (m *PaymentTransactionManager) CompleteRefund(
 		SET available_amount = available_amount - $1,
 		    updated_at = $2
 		WHERE id = $3
-	`, float64(payment.Amount)/100.0, now, balanceID)
+	`, payment.Amount, now, balanceID)
 	if err != nil {
 		return fmt.Errorf("failed to debit balance: %w", err)
 	}
@@ -379,7 +379,7 @@ func (m *PaymentTransactionManager) CompleteRefund(
 			description
 		)
 		VALUES ($1, $2, 'refund_debit', $3, 'ETB', 'payment', $4, $5)
-	`, payment.OrganizerID, balanceID, float64(payment.Amount)/100.0, paymentID,
+	`, payment.OrganizerID, balanceID, payment.Amount, paymentID,
 		fmt.Sprintf("Refund for booking %s", payment.BookingID))
 	if err != nil {
 		return fmt.Errorf("failed to record balance transaction: %w", err)

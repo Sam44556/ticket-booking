@@ -65,6 +65,15 @@ func (f *fakeOrganizers) Update(_ context.Context, o *organizer.Organizer) error
 	f.saved = append(f.saved, o)
 	return nil
 }
+func (f *fakeOrganizers) ListByVerificationStatus(_ context.Context, status organizer.VerificationStatus) ([]*organizer.Organizer, error) {
+	results := make([]*organizer.Organizer, 0)
+	for _, org := range f.byID {
+		if org.VerificationStatus == status {
+			results = append(results, org)
+		}
+	}
+	return results, nil
+}
 
 func TestRegisterOrganizerUseCase(t *testing.T) {
 	ctx := context.Background()
@@ -125,13 +134,17 @@ func TestApproveOrganizerUseCase(t *testing.T) {
 	t.Run("admin approves a pending organizer", func(t *testing.T) {
 		orgs := newFakeOrganizers()
 		orgs.byID["org-1"] = pendingOrganizer()
-		users := &fakeUsers{byID: map[string]*user.User{"admin-1": {ID: "admin-1", Role: user.RoleAdmin}}}
+		applicant := &user.User{ID: "user-1", Role: user.RoleCustomer}
+		users := &fakeUsers{byID: map[string]*user.User{
+			"admin-1": {ID: "admin-1", Role: user.RoleAdmin},
+			"user-1":  applicant,
+		}}
 		got, err := NewApproveUseCase(orgs, users).Execute(ctx, "admin-1", "org-1")
 		if err != nil {
 			t.Fatal(err)
 		}
-		if got.VerificationStatus != organizer.StatusApproved {
-			t.Fatalf("%s", got.VerificationStatus)
+		if got.VerificationStatus != organizer.StatusApproved || applicant.Role != user.RoleOrganizer || !applicant.IsActive {
+			t.Fatalf("organizer=%s userRole=%s isActive=%v", got.VerificationStatus, applicant.Role, applicant.IsActive)
 		}
 	})
 
@@ -143,6 +156,7 @@ func TestApproveOrganizerUseCase(t *testing.T) {
 		if !errors.Is(err, ErrUnauthorized) {
 			t.Fatalf("got %v", err)
 		}
+
 		if orgs.byID["org-1"].VerificationStatus != organizer.StatusPending {
 			t.Fatal("unauthorized review must not change status")
 		}
@@ -159,4 +173,28 @@ func TestApproveOrganizerUseCase(t *testing.T) {
 			t.Fatalf("got %v", err)
 		}
 	})
+}
+
+func TestListPendingOrganizersUseCase(t *testing.T) {
+	orgs := newFakeOrganizers()
+	pending := &organizer.Organizer{ID: "org-pending", VerificationStatus: organizer.StatusPending}
+	orgs.byID[pending.ID] = pending
+	orgs.byID["org-approved"] = &organizer.Organizer{ID: "org-approved", VerificationStatus: organizer.StatusApproved}
+	users := &fakeUsers{byID: map[string]*user.User{
+		"admin-1": {ID: "admin-1", Role: user.RoleAdmin},
+		"user-1":  {ID: "user-1", Role: user.RoleCustomer},
+	}}
+	useCase := NewListPendingUseCase(orgs, users)
+
+	got, err := useCase.Execute(context.Background(), "admin-1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(got) != 1 || got[0].ID != pending.ID {
+		t.Fatalf("unexpected pending organizers: %+v", got)
+	}
+
+	if _, err := useCase.Execute(context.Background(), "user-1"); !errors.Is(err, ErrUnauthorized) {
+		t.Fatalf("expected unauthorized error, got %v", err)
+	}
 }

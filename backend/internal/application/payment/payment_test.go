@@ -33,6 +33,9 @@ func TestCreatePaymentUseCase(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
+		if out.PaymentID == "" || out.PaymentID == "pay-created" {
+			t.Fatalf("expected generated UUID PaymentID, got %q", out.PaymentID)
+		}
 		if out.Amount != 2500 || out.Status != payment.StatusPending {
 			t.Fatalf("%+v", out)
 		}

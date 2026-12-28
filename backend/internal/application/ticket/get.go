@@ -30,9 +30,10 @@ func NewGetUseCase(
 func (uc *GetUseCase) Execute(
 	ctx context.Context,
 	userID string,
+	userRole string,
 	ticketTypeID string,
 ) (*ticketdomain.TicketType, error) {
-	if userID == "" {
+	if userID == "" || userRole != "organizer" {
 		ticketType, err := uc.tickets.GetByID(ctx, ticketTypeID)
 		if err != nil {
 			if errors.Is(err, ticketdomain.ErrTicketTypeNotFound) {

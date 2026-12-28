@@ -10,6 +10,15 @@ export function useEvents(params?: PaginationParams) {
   });
 }
 
+export function useOrganizerEvents() {
+  return useQuery({
+    queryKey: ['organizer', 'events'],
+    queryFn: eventsApi.getOrganizerEvents,
+    staleTime: 0,
+    refetchOnMount: 'always',
+  });
+}
+
 export function useEvent(id: string) {
   return useQuery({
     queryKey: ['events', id],
@@ -33,6 +42,7 @@ export function useCreateEvent() {
     mutationFn: (data: CreateEventRequest) => eventsApi.createEvent(data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['events'] });
+      queryClient.invalidateQueries({ queryKey: ['organizer', 'events'] });
     },
   });
 }
@@ -45,6 +55,7 @@ export function useUpdateEvent(id: string) {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['events'] });
       queryClient.invalidateQueries({ queryKey: ['events', id] });
+      queryClient.invalidateQueries({ queryKey: ['organizer', 'events'] });
     },
   });
 }
@@ -56,6 +67,7 @@ export function useDeleteEvent() {
     mutationFn: (id: string) => eventsApi.deleteEvent(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['events'] });
+      queryClient.invalidateQueries({ queryKey: ['organizer', 'events'] });
     },
   });
 }
@@ -68,6 +80,7 @@ export function usePublishEvent() {
     onSuccess: (_, id) => {
       queryClient.invalidateQueries({ queryKey: ['events'] });
       queryClient.invalidateQueries({ queryKey: ['events', id] });
+      queryClient.invalidateQueries({ queryKey: ['organizer', 'events'] });
     },
   });
 }
@@ -80,6 +93,7 @@ export function useCancelEvent() {
     onSuccess: (_, id) => {
       queryClient.invalidateQueries({ queryKey: ['events'] });
       queryClient.invalidateQueries({ queryKey: ['events', id] });
+      queryClient.invalidateQueries({ queryKey: ['organizer', 'events'] });
     },
   });
 }

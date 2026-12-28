@@ -9,6 +9,7 @@ import { Button } from '../../components/ui/Button';
 import { LoadingSpinner } from '../../components/shared/LoadingSpinner';
 import { ErrorMessage } from '../../components/shared/ErrorMessage';
 import { formatDate, formatDateTime, formatCurrency } from '../../utils/format';
+import { getApiErrorMessage } from '../../lib/axios';
 import { useAuthStore } from '../../store/authStore';
 
 const eventFallback = 'https://images.unsplash.com/photo-1506157786151-b8491531f063?auto=format&fit=crop&w=1800&q=90';
@@ -112,18 +113,24 @@ export function EventDetailPage() {
                 <div className="ticket-options">
                   {availableTickets.map((ticket) => {
                     const available = ticket.quantity - ticket.quantitySold;
+                    const maxPerOrder = ticket.maxPerOrder ?? 0;
+                    const maxSelectable = maxPerOrder > 0 ? Math.min(available, maxPerOrder) : available;
                     const quantity = selectedTickets[ticket.id] ?? 0;
+                    const defaultMeta =
+                      maxPerOrder > 0 && maxPerOrder < available
+                        ? `${available} spots left · max ${maxPerOrder} per order`
+                        : `${available} spots left`;
                     return (
                       <div className={`ticket-option${quantity ? ' ticket-option-selected' : ''}`} key={ticket.id}>
                         <div className="ticket-option-copy">
                           <h3>{ticket.name}</h3>
-                          <p>{ticket.description || `${available} spots left`}</p>
+                          <p>{ticket.description || defaultMeta}</p>
                           <strong>{formatCurrency(ticket.priceInCents)}</strong>
                         </div>
                         <div className="ticket-stepper">
-                          <button type="button" aria-label={`Remove one ${ticket.name} ticket`} disabled={quantity < 1} onClick={() => changeQuantity(ticket.id, quantity - 1, available)}><Minus size={14} /></button>
+                          <button type="button" aria-label={`Remove one ${ticket.name} ticket`} disabled={quantity < 1} onClick={() => changeQuantity(ticket.id, quantity - 1, maxSelectable)}><Minus size={14} /></button>
                           <span>{quantity}</span>
-                          <button type="button" aria-label={`Add one ${ticket.name} ticket`} disabled={quantity >= available} onClick={() => changeQuantity(ticket.id, quantity + 1, available)}><Plus size={14} /></button>
+                          <button type="button" aria-label={`Add one ${ticket.name} ticket`} disabled={quantity >= maxSelectable} onClick={() => changeQuantity(ticket.id, quantity + 1, maxSelectable)}><Plus size={14} /></button>
                         </div>
                       </div>
                     );
@@ -134,9 +141,9 @@ export function EventDetailPage() {
                     {isAuthenticated && (
                       <div className="buyer-details">
                         <h3>Who’s going?</h3>
-                        <label>Name<input required value={buyerDetails.name} onChange={(e) => setBuyer({ ...buyer, name: e.target.value })} autoComplete="name" /></label>
+                        <label>Name<input required minLength={2} maxLength={100} value={buyerDetails.name} onChange={(e) => setBuyer({ ...buyer, name: e.target.value })} autoComplete="name" /></label>
                         <label>Email<input required type="email" value={buyerDetails.email} onChange={(e) => setBuyer({ ...buyer, email: e.target.value })} autoComplete="email" /></label>
-                        <label>Phone<input required type="tel" value={buyerDetails.phone} onChange={(e) => setBuyer({ ...buyer, phone: e.target.value })} autoComplete="tel" /></label>
+                        <label>Phone<input required minLength={7} maxLength={20} type="tel" value={buyerDetails.phone} onChange={(e) => setBuyer({ ...buyer, phone: e.target.value })} autoComplete="tel" /></label>
                       </div>
                     )}
                     <div className="booking-total">
@@ -145,7 +152,11 @@ export function EventDetailPage() {
                     </div>
                   </>
                 )}
-                {bookingError && <p className="form-error">We couldn’t reserve those tickets. Please check availability and try again.</p>}
+                {bookingError && (
+                  <p className="form-error">
+                    {getApiErrorMessage(bookingError, 'We couldn’t reserve those tickets. Please check availability and try again.')}
+                  </p>
+                )}
                 <Button type="submit" className="w-full" size="lg" isLoading={isBooking} disabled={!totalTickets}>
                   {isAuthenticated ? <><Check size={17} /> Continue to checkout</> : 'Sign in to book'}
                 </Button>

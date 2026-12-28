@@ -57,6 +57,25 @@ func TestRegisterUseCase(t *testing.T) {
 		}
 	})
 
+	t.Run("registers a pending inactive organizer when role is organizer", func(t *testing.T) {
+		repo := newFakeUserRepo()
+		uc := NewRegisterUseCase(repo)
+
+		created, err := uc.Execute(ctx, RegisterInput{
+			FullName: "Org Owner",
+			Email:    "org@example.com",
+			Phone:    "0911223344",
+			Password: "correct-horse",
+			Role:     string(user.RoleOrganizer),
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if created.Role != user.RoleOrganizer || created.IsActive {
+			t.Fatalf("expected inactive organizer, got %+v", created)
+		}
+	})
+
 	t.Run("rejects a blank name before saving", func(t *testing.T) {
 		repo := newFakeUserRepo()
 		uc := NewRegisterUseCase(repo)

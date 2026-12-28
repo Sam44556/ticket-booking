@@ -1,270 +1,155 @@
-import { useState } from 'react';
-import { DollarSign, ShoppingCart } from 'lucide-react';
-import { usePOSSales, useCreatePOSSale } from './hooks';
-import { usePOSStaff } from '../organizer/hooks';
-import { useEventTickets } from '../events/hooks';
+import { Link } from 'react-router-dom';
+import { ArrowRight, CalendarDays, DollarSign, MapPin, ReceiptText, ShoppingCart, Sparkles, Ticket } from 'lucide-react';
+import { usePOSEvents, usePOSSales } from './hooks';
+import { getEventImage } from '../events/eventImages';
 import { Layout } from '../../components/layout/Layout';
+import { MetricCard } from '../../components/shared/MetricCard';
 import { Card, CardContent, CardHeader, CardTitle } from '../../components/ui/Card';
 import { Button } from '../../components/ui/Button';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../../components/ui/Table';
+import { ErrorMessage } from '../../components/shared/ErrorMessage';
 import { LoadingSpinner } from '../../components/shared/LoadingSpinner';
-import { formatDateTime, formatCurrency } from '../../utils/format';
+import { getApiErrorMessage } from '../../lib/axios';
+import { formatCurrency, formatDate, formatDateTime } from '../../utils/format';
 
 export function POSDashboard() {
-  const { data: sales, isLoading: salesLoading } = usePOSSales();
-  const { data: staff, isLoading: staffLoading } = usePOSStaff();
-  const { mutate: createSale, isPending: isCreating } = useCreatePOSSale();
-  
-  // Get first assigned event (in real app, should allow selection)
-  const assignedEvent = staff && staff.length > 0 ? staff[0].eventId : null;
-  const { data: tickets } = useEventTickets(assignedEvent || '');
-  
-  const [cart, setCart] = useState<Record<string, number>>({});
+  const { data: sales, isLoading: salesLoading, error: salesError } = usePOSSales();
+  const { data: events, isLoading: eventsLoading, error: eventsError } = usePOSEvents();
 
-  if (salesLoading || staffLoading) return <Layout><LoadingSpinner /></Layout>;
-
-  const handleQuantityChange = (ticketId: string, quantity: number) => {
-    if (quantity <= 0) {
-      setCart(Object.fromEntries(Object.entries(cart).filter(([id]) => id !== ticketId)));
-    } else {
-      setCart({ ...cart, [ticketId]: quantity });
-    }
-  };
-
-  const calculateTotal = () => {
-    if (!tickets) return 0;
-    return tickets.reduce((total, ticket) => {
-      const quantity = cart[ticket.id] || 0;
-      return total + ticket.priceInCents * quantity;
-    }, 0);
-  };
-
-  const handleCheckout = (paymentMethod: 'cash' | 'card') => {
-    if (!assignedEvent) return;
-
-    const items = Object.entries(cart).map(([ticketTypeId, quantity]) => ({
-      ticketTypeId,
-      quantity,
-    }));
-
-    if (items.length === 0) return;
-
-    createSale(
-      { eventId: assignedEvent, items, paymentMethod },
-      {
-        onSuccess: () => {
-          setCart({});
-          alert('Sale completed successfully!');
-        },
-      }
-    );
-  };
-
-  const totalSales = sales?.reduce((sum, sale) => sum + sale.totalAmountInCents, 0) || 0;
+  const totalRevenue = sales?.reduce((sum, sale) => sum + sale.totalAmountInCents, 0) ?? 0;
+  const totalTicketsSold =
+    sales?.reduce(
+      (sum, sale) => sum + sale.items.reduce((itemSum, item) => itemSum + item.quantity, 0),
+      0
+    ) ?? 0;
+  const recentSales = (sales ?? []).slice(0, 5);
+  const activeEvents = events ?? [];
 
   return (
     <Layout>
-      <div className="space-y-6">
-        <div>
-          <h1 className="text-3xl font-bold text-gray-900">POS Terminal</h1>
-          <p className="text-gray-600 mt-2">Sell tickets at the venue</p>
-        </div>
-
-        {/* Stats */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          <Card>
-            <CardContent className="p-6">
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-sm text-gray-600">Today's Sales</p>
-                  <p className="text-3xl font-bold text-gray-900">{sales?.length || 0}</p>
-                </div>
-                <div className="p-3 bg-blue-100 rounded-full">
-                  <ShoppingCart className="h-8 w-8 text-blue-600" />
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardContent className="p-6">
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-sm text-gray-600">Total Revenue</p>
-                  <p className="text-3xl font-bold text-green-600">{formatCurrency(totalSales)}</p>
-                </div>
-                <div className="p-3 bg-green-100 rounded-full">
-                  <DollarSign className="h-8 w-8 text-green-600" />
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-        </div>
-
-        {/* POS Terminal */}
-        {assignedEvent && tickets && tickets.length > 0 ? (
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            {/* Ticket Selection */}
-            <Card>
-              <CardHeader>
-                <CardTitle>Select Tickets</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="space-y-4">
-                  {tickets.map((ticket) => {
-                    const available = ticket.quantity - ticket.quantitySold;
-                    const quantity = cart[ticket.id] || 0;
-
-                    return (
-                      <div
-                        key={ticket.id}
-                        className="flex items-center justify-between p-4 border rounded-lg"
-                      >
-                        <div className="flex-1">
-                          <h4 className="font-semibold">{ticket.name}</h4>
-                          <p className="text-lg font-bold text-blue-600">
-                            {formatCurrency(ticket.priceInCents)}
-                          </p>
-                          <p className="text-sm text-gray-500">{available} available</p>
-                        </div>
-                        
-                        <div className="flex items-center space-x-2">
-                          <Button
-                            variant="secondary"
-                            size="sm"
-                            onClick={() => handleQuantityChange(ticket.id, quantity - 1)}
-                            disabled={quantity === 0}
-                          >
-                            -
-                          </Button>
-                          <span className="w-12 text-center font-semibold">{quantity}</span>
-                          <Button
-                            variant="secondary"
-                            size="sm"
-                            onClick={() => handleQuantityChange(ticket.id, quantity + 1)}
-                            disabled={quantity >= available}
-                          >
-                            +
-                          </Button>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              </CardContent>
-            </Card>
-
-            {/* Cart & Checkout */}
-            <Card>
-              <CardHeader>
-                <CardTitle>Cart</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="space-y-4">
-                  {Object.keys(cart).length > 0 ? (
-                    <>
-                      <div className="space-y-2">
-                        {Object.entries(cart).map(([ticketId, quantity]) => {
-                          const ticket = tickets.find(t => t.id === ticketId);
-                          if (!ticket) return null;
-
-                          return (
-                            <div key={ticketId} className="flex justify-between text-sm">
-                              <span>
-                                {ticket.name} x{quantity}
-                              </span>
-                              <span>{formatCurrency(ticket.priceInCents * quantity)}</span>
-                            </div>
-                          );
-                        })}
-                      </div>
-
-                      <div className="border-t pt-4">
-                        <div className="flex justify-between items-center text-xl font-bold">
-                          <span>Total</span>
-                          <span className="text-blue-600">{formatCurrency(calculateTotal())}</span>
-                        </div>
-                      </div>
-
-                      <div className="space-y-2">
-                        <Button
-                          className="w-full"
-                          size="lg"
-                          onClick={() => handleCheckout('cash')}
-                          isLoading={isCreating}
-                        >
-                          Pay Cash
-                        </Button>
-                        <Button
-                          variant="secondary"
-                          className="w-full"
-                          size="lg"
-                          onClick={() => handleCheckout('card')}
-                          isLoading={isCreating}
-                        >
-                          Pay Card
-                        </Button>
-                      </div>
-                    </>
-                  ) : (
-                    <div className="text-center py-12 text-gray-500">
-                      Cart is empty
-                    </div>
-                  )}
-                </div>
-              </CardContent>
-            </Card>
+      <div className="dashboard-page space-y-6">
+        <section className="pos-hero">
+          <div className="pos-hero-copy">
+            <span className="eyebrow eyebrow-light">
+              <Sparkles size={14} /> Point of sale workspace
+            </span>
+            <h1>Box office &amp; walk-in sales</h1>
+            <p>
+              Issue instant venue tickets, accept cash or card payments, and track your live shift totals in one place.
+            </p>
           </div>
-        ) : (
-          <Card>
-            <CardContent className="p-12 text-center">
-              <p className="text-gray-500">
-                {!assignedEvent
-                  ? 'You are not assigned to any events'
-                  : 'No tickets available for this event'}
-              </p>
-            </CardContent>
-          </Card>
+          <div className="pos-hero-actions">
+            <Link to="/pos/sell">
+              <Button size="lg">
+                <Ticket size={17} /> Open sell terminal <ArrowRight size={16} />
+              </Button>
+            </Link>
+            <Link to="/pos/sales">
+              <Button variant="secondary" size="lg">
+                <ReceiptText size={17} /> Sales history
+              </Button>
+            </Link>
+          </div>
+        </section>
+
+        {salesError && (
+          <ErrorMessage message={getApiErrorMessage(salesError, 'Could not load sales totals.')} />
+        )}
+        {eventsError && (
+          <ErrorMessage message={getApiErrorMessage(eventsError, 'Could not load assigned events.')} />
         )}
 
-        {/* Sales History */}
-        <Card>
-          <CardHeader>
-            <CardTitle>Recent Sales</CardTitle>
-          </CardHeader>
-          <CardContent>
-            {sales && sales.length > 0 ? (
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Time</TableHead>
-                    <TableHead>Tickets</TableHead>
-                    <TableHead>Payment</TableHead>
-                    <TableHead>Total</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {sales.map((sale) => (
-                    <TableRow key={sale.id}>
-                      <TableCell>{formatDateTime(sale.createdAt)}</TableCell>
-                      <TableCell>
-                        {sale.items.reduce((sum, item) => sum + item.quantity, 0)} tickets
-                      </TableCell>
-                      <TableCell className="capitalize">{sale.paymentMethod}</TableCell>
-                      <TableCell className="font-semibold">
-                        {formatCurrency(sale.totalAmountInCents)}
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            ) : (
-              <div className="text-center py-12">
-                <p className="text-gray-500">No sales yet</p>
+        {salesLoading || eventsLoading ? (
+          <LoadingSpinner />
+        ) : (
+          <>
+            <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
+              <MetricCard label="Sales completed" value={sales?.length ?? 0} icon={<ShoppingCart className="h-5 w-5" />} tone="blue" />
+              <MetricCard label="Tickets issued" value={totalTicketsSold} icon={<Ticket className="h-5 w-5" />} tone="purple" />
+              <MetricCard label="Total revenue" value={formatCurrency(totalRevenue)} icon={<DollarSign className="h-5 w-5" />} tone="green" />
+              <MetricCard label="Active events" value={activeEvents.length} icon={<CalendarDays className="h-5 w-5" />} tone="yellow" />
+            </div>
+
+            <section className="space-y-4" aria-labelledby="pos-events-heading">
+              <div className="section-heading">
+                <div>
+                  <span className="eyebrow">Ready to sell</span>
+                  <h2 id="pos-events-heading">Assigned venue events</h2>
+                  <p>Pick an event to launch the ticket counter with live availability.</p>
+                </div>
+                <Link className="text-link" to="/pos/sell">
+                  Go to terminal <ArrowRight size={16} />
+                </Link>
               </div>
-            )}
-          </CardContent>
-        </Card>
+
+              {activeEvents.length ? (
+                <div className="featured-grid">
+                  {activeEvents.map((event, index) => (
+                    <Link className="event-card" to={`/pos/sell?event=${encodeURIComponent(event.id)}`} key={event.id}>
+                      <div className="event-card-image">
+                        <img src={getEventImage(event.imageUrl, index)} alt="" loading="lazy" />
+                        <span className="event-category">{event.category || 'Live event'}</span>
+                      </div>
+                      <div className="event-card-body">
+                        <h3>{event.name}</h3>
+                        <p className="event-card-description">{event.description}</p>
+                        <div className="event-meta"><CalendarDays size={15} />{formatDate(event.startDate)}</div>
+                        <div className="event-meta"><MapPin size={15} />{event.venue}</div>
+                        <div className="event-card-action">Sell tickets <ArrowRight size={15} /></div>
+                      </div>
+                    </Link>
+                  ))}
+                </div>
+              ) : (
+                <Card>
+                  <CardContent className="empty-state">
+                    <h2>No published events available</h2>
+                    <p>When your organizer publishes an event, it will appear here ready for walk-in sales.</p>
+                  </CardContent>
+                </Card>
+              )}
+            </section>
+
+            <Card>
+              <CardHeader>
+                <div className="flex items-center justify-between gap-4">
+                  <CardTitle>Recent transactions</CardTitle>
+                  <Link className="text-link" to="/pos/sales">
+                    View all <ArrowRight size={15} />
+                  </Link>
+                </div>
+              </CardHeader>
+              <CardContent>
+                {recentSales.length ? (
+                  <div className="space-y-3">
+                    {recentSales.map((sale) => (
+                      <div className="pos-ticket-row" key={sale.id}>
+                        <div>
+                          <h3>
+                            {sale.bookingReference ? `${sale.bookingReference} · ` : ''}
+                            {sale.eventTitle || 'Venue ticket sale'}
+                          </h3>
+                          <p>
+                            {sale.buyerName || 'Walk-in Customer'} · {formatDateTime(sale.createdAt)} ·{' '}
+                            {sale.items.reduce((sum, item) => sum + item.quantity, 0)} tickets
+                          </p>
+                        </div>
+                        <div className="flex items-center gap-3">
+                          <span className="status-pill status-pill-confirmed capitalize">{sale.paymentMethod}</span>
+                          <strong className="font-semibold">{formatCurrency(sale.totalAmountInCents)}</strong>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="empty-state">
+                    <h2>No sales recorded yet</h2>
+                    <p>Completed walk-in sales will appear here immediately.</p>
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          </>
+        )}
       </div>
     </Layout>
   );

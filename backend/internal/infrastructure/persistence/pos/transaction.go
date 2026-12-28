@@ -69,6 +69,7 @@ func (m *POSTransactionManager) CompleteCashSale(
 	var totalAmount int64
 	type itemDetail struct {
 		TicketTypeID string
+		TicketName   string
 		Quantity     int
 		UnitPrice    int64
 		Subtotal     int64
@@ -80,15 +81,16 @@ func (m *POSTransactionManager) CompleteCashSale(
 			return nil, errors.New("item quantity must be greater than zero")
 		}
 
-		// Get ticket type price and verify availability
+		// Get ticket type name, price, and verify availability
+		var ticketName string
 		var unitPrice int64
 		err = tx.QueryRow(ctx, `
-			SELECT price
+			SELECT name, price::bigint
 			FROM ticket_types
 			WHERE id = $1
 			  AND event_id = $2
 			  AND is_active = TRUE
-		`, item.TicketTypeID, command.EventID).Scan(&unitPrice)
+		`, item.TicketTypeID, command.EventID).Scan(&ticketName, &unitPrice)
 
 		if errors.Is(err, pgx.ErrNoRows) {
 			return nil, fmt.Errorf("ticket type %s not found or not active", item.TicketTypeID)
@@ -102,6 +104,7 @@ func (m *POSTransactionManager) CompleteCashSale(
 
 		itemDetails = append(itemDetails, itemDetail{
 			TicketTypeID: item.TicketTypeID,
+			TicketName:   ticketName,
 			Quantity:     item.Quantity,
 			UnitPrice:    unitPrice,
 			Subtotal:     subtotal,
@@ -167,8 +170,8 @@ func (m *POSTransactionManager) CompleteCashSale(
 		sqlNullString(command.BuyerPhone),
 		"pos",
 		command.SoldByUserID,
-		float64(totalAmount)/100.0,
-		"ETB",
+		totalAmount,
+		"ETB", // currency
 		"confirmed", // POS sales are immediately confirmed
 		nil,         // no idempotency_key needed (cash reference is unique)
 		nil,         // no expiration for confirmed bookings
@@ -204,8 +207,8 @@ func (m *POSTransactionManager) CompleteCashSale(
 			command.EventID,
 			item.TicketTypeID,
 			item.Quantity,
-			float64(item.UnitPrice)/100.0,
-			float64(item.Subtotal)/100.0,
+			item.UnitPrice,
+			item.Subtotal,
 		)
 
 		if err != nil {
@@ -213,8 +216,12 @@ func (m *POSTransactionManager) CompleteCashSale(
 		}
 	}
 
-	// Step 6: Create cash payment (already succeeded)
+	// Step 6: Create payment (already succeeded)
 	paymentID := uuid.NewString()
+	dbPaymentMethod := "cash"
+	if command.PaymentMethod == "card" {
+		dbPaymentMethod = "online"
+	}
 
 	_, err = tx.Exec(ctx, `
 		INSERT INTO payments (
@@ -235,9 +242,9 @@ func (m *POSTransactionManager) CompleteCashSale(
 	`,
 		paymentID,
 		bookingID,
-		"cash",
+		dbPaymentMethod,
 		"succeeded",
-		float64(totalAmount)/100.0,
+		totalAmount,
 		"ETB",
 		command.CashReference,
 		nil, // no idempotency_key
@@ -267,11 +274,22 @@ func (m *POSTransactionManager) CompleteCashSale(
 	}
 
 	// Step 8: Issue individual QR tickets
+	ticketCodes := make([]string, 0)
+	issuedTickets := make([]posapp.IssuedTicket, 0)
 	for i, item := range itemDetails {
 		bookingItemID := bookingItemIDs[i]
 
 		for j := 0; j < item.Quantity; j++ {
+			ticketID := uuid.NewString()
 			ticketCode := generateTicketCode()
+			qrToken := uuid.NewString()
+			ticketCodes = append(ticketCodes, ticketCode)
+			issuedTickets = append(issuedTickets, posapp.IssuedTicket{
+				ID:         ticketID,
+				TicketCode: ticketCode,
+				QRCode:     qrToken,
+				TicketName: item.TicketName,
+			})
 
 			_, err = tx.Exec(ctx, `
 				INSERT INTO tickets (
@@ -281,27 +299,31 @@ func (m *POSTransactionManager) CompleteCashSale(
 					booking_item_id,
 					event_id,
 					ticket_type_id,
+					qr_token,
 					status,
 					issued_at,
 					created_at
 				)
 				VALUES (
-					gen_random_uuid(),
 					$1,
 					$2,
 					$3,
 					$4,
 					$5,
-					'valid',
 					$6,
-					$6
+					$7,
+					'valid',
+					$8,
+					$8
 				)
 			`,
+				ticketID,
 				ticketCode,
 				bookingID,
 				bookingItemID,
 				command.EventID,
 				item.TicketTypeID,
+				qrToken,
 				command.Now,
 			)
 
@@ -332,7 +354,7 @@ func (m *POSTransactionManager) CompleteCashSale(
 		SET available_amount = available_amount + $1,
 			updated_at = $2
 		WHERE id = $3
-	`, float64(totalAmount)/100.0, command.Now, balanceID)
+	`, totalAmount, command.Now, balanceID)
 
 	if err != nil {
 		return nil, fmt.Errorf("failed to credit balance: %w", err)
@@ -356,7 +378,7 @@ func (m *POSTransactionManager) CompleteCashSale(
 		command.OrganizerID,
 		balanceID,
 		payoutdomain.TransactionTicketSaleCredit,
-		float64(totalAmount)/100.0,
+		totalAmount,
 		"ETB",
 		"payment",
 		paymentID,
@@ -407,8 +429,10 @@ func (m *POSTransactionManager) CompleteCashSale(
 	}
 
 	return &posapp.CashSaleResult{
-		Booking: booking,
-		Payment: payment,
+		Booking:       booking,
+		Payment:       payment,
+		Tickets:       ticketCodes,
+		IssuedTickets: issuedTickets,
 	}, nil
 }
 

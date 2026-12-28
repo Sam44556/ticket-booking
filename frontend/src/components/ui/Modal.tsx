@@ -33,19 +33,19 @@ export function Modal({ isOpen, onClose, title, children, size = 'md' }: ModalPr
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center">
+    <div className="modal-overlay fixed inset-0 z-50 flex items-center justify-center">
       <div
-        className="absolute inset-0 bg-black bg-opacity-50"
+        className="modal-backdrop absolute inset-0 bg-black bg-opacity-50"
         onClick={onClose}
       />
-      <div className={`relative bg-white rounded-lg shadow-xl w-full mx-4 ${sizeClasses[size]}`}>
-        <div className="flex items-center justify-between p-6 border-b">
+      <div className={`modal-panel relative bg-white rounded-lg shadow-xl w-full mx-4 ${sizeClasses[size]}`}>
+        <div className="modal-header flex items-center justify-between p-6 border-b">
           <h2 className="text-xl font-semibold text-gray-900">{title}</h2>
           <Button variant="ghost" size="sm" onClick={onClose}>
             <X className="h-5 w-5" />
           </Button>
         </div>
-        <div className="p-6">{children}</div>
+        <div className="modal-content p-6">{children}</div>
       </div>
     </div>
   );

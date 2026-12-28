@@ -13,10 +13,11 @@ export function useCreateBooking() {
   });
 }
 
-export function useBookings() {
+export function useBookings(enabled = true) {
   return useQuery({
     queryKey: ['bookings'],
     queryFn: bookingsApi.getBookings,
+    enabled,
   });
 }
 

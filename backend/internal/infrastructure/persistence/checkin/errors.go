@@ -1,11 +1,15 @@
 package checkin
 
-import "errors"
+import (
+	"errors"
+
+	checkindomain "github.com/Sam44556/ticket-booking/backend/internal/domain/checkin"
+)
 
 var (
-	ErrCheckInNotFound   = errors.New("check-in not found")
+	ErrCheckInNotFound   = checkindomain.ErrCheckInNotFound
 	ErrTicketNotFound    = errors.New("ticket not found")
-	ErrTicketNotValid    = errors.New("ticket is not valid")
-	ErrTicketAlreadyUsed = errors.New("ticket has already been used")
-	ErrDuplicateCheckIn  = errors.New("ticket already has a check-in record")
+	ErrTicketNotValid    = checkindomain.ErrInvalidTicket
+	ErrTicketAlreadyUsed = checkindomain.ErrTicketAlreadyCheckedIn
+	ErrDuplicateCheckIn  = checkindomain.ErrTicketAlreadyCheckedIn
 )

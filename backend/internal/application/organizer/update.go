@@ -9,12 +9,13 @@ import (
 )
 
 type UpdateInput struct {
-	UserID           string
-	OrganizationName string
-	ContactEmail     string
-	ContactPhone     string
-	Description      string
-	Address          string
+	UserID               string
+	OrganizationName     string
+	ContactEmail         string
+	ContactPhone         string
+	Description          string
+	Address              string
+	VerificationDocument string
 }
 
 type UpdateUseCase struct {
@@ -49,6 +50,9 @@ func (uc *UpdateUseCase) Execute(
 	existing.ContactPhone = input.ContactPhone
 	existing.Description = input.Description
 	existing.Address = input.Address
+	if input.VerificationDocument != "" {
+		existing.VerificationDocument = input.VerificationDocument
+	}
 	existing.UpdatedAt = time.Now()
 
 	// 3. Validate the updated information.

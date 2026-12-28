@@ -8,6 +8,7 @@ type RegisterRequest struct {
 	Email    string `json:"email" binding:"required,email,max=255"`
 	Phone    string `json:"phone" binding:"required,min=7,max=20"`
 	Password string `json:"password" binding:"required,min=8,max=72"`
+	Role     string `json:"role" binding:"omitempty,oneof=customer organizer"`
 }
 
 // Frontend sends this when logging in.
@@ -23,6 +24,7 @@ type RegisterResponse struct {
 	Email     string    `json:"email"`
 	Phone     string    `json:"phone"`
 	Role      string    `json:"role"`
+	IsActive  bool      `json:"is_active"`
 	CreatedAt time.Time `json:"created_at"`
 }
 
@@ -40,6 +42,7 @@ type UserResponse struct {
 	Email    string `json:"email"`
 	Phone    string `json:"phone"`
 	Role     string `json:"role"`
+	IsActive bool   `json:"is_active"`
 }
 
 // Frontend receives this when requesting its profile.

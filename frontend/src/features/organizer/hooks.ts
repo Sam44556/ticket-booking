@@ -1,11 +1,26 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { organizerApi } from './api';
-import type { CreateTicketTypeRequest, UpdateTicketTypeRequest } from '../../types/api';
+import type { CreateStaffMemberRequest, CreateTicketTypeRequest, UpdateTicketTypeRequest } from '../../types/api';
+import type { OrganizerRegisterRequest } from '../../types/auth';
 
 export function useOrganizerProfile() {
   return useQuery({
     queryKey: ['organizer', 'profile'],
     queryFn: organizerApi.getOrganizerProfile,
+    retry: false,
+    refetchInterval: (query) =>
+      query.state.data?.verificationStatus === 'pending' ? 5000 : false,
+  });
+}
+
+export function useRegisterOrganizer() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (data: OrganizerRegisterRequest) => organizerApi.registerOrganizer(data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['organizer', 'profile'] });
+    },
   });
 }
 
@@ -13,6 +28,8 @@ export function useBalance() {
   return useQuery({
     queryKey: ['organizer', 'balance'],
     queryFn: organizerApi.getBalance,
+    staleTime: 0,
+    refetchOnMount: 'always',
   });
 }
 
@@ -71,6 +88,40 @@ export function useAssignPOSStaff() {
   return useMutation({
     mutationFn: ({ eventId, userId }: { eventId: string; userId: string }) =>
       organizerApi.assignPOSStaff(eventId, userId),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['pos', 'staff'] });
+    },
+  });
+}
+
+export function useCreateStaffMember() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (data: CreateStaffMemberRequest) => organizerApi.createStaffMember(data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['pos', 'staff'] });
+    },
+  });
+}
+
+export function useUpdateStaffRole() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({ userId, role }: { userId: string; role: 'pos_operator' | 'scanner' }) =>
+      organizerApi.updateStaffRole(userId, role),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['pos', 'staff'] });
+    },
+  });
+}
+
+export function useRemoveStaffMember() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (userId: string) => organizerApi.removePOSStaff(userId),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['pos', 'staff'] });
     },

@@ -1,22 +1,27 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { Html5QrcodeScanner } from 'html5-qrcode';
-import { CheckCircle, XCircle, Camera } from 'lucide-react';
-import { useScanTicket, useMyCheckIns } from './hooks';
-import { usePOSStaff } from '../organizer/hooks';
+import { Camera, CheckCircle, ClipboardCheck, Keyboard, ScanLine, XCircle } from 'lucide-react';
+import { useMyCheckIns, useScannerEvents, useScanTicket } from './hooks';
 import { Layout } from '../../components/layout/Layout';
+import { PageHeading } from '../../components/layout/PageHeading';
 import { Card, CardContent, CardHeader, CardTitle } from '../../components/ui/Card';
 import { Button } from '../../components/ui/Button';
 import { Input } from '../../components/ui/Input';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../../components/ui/Table';
+import { ErrorMessage } from '../../components/shared/ErrorMessage';
 import { LoadingSpinner } from '../../components/shared/LoadingSpinner';
-import { formatDateTime } from '../../utils/format';
 import { getApiErrorMessage } from '../../lib/axios';
+import { formatDate } from '../../utils/format';
 
 export function ScannerDashboard() {
-  const { data: staff, isLoading: staffLoading } = usePOSStaff();
-  const assignedEvent = staff && staff.length > 0 ? staff[0].eventId : null;
-  
-  const { data: checkIns, isLoading: checkInsLoading } = useMyCheckIns(assignedEvent || undefined);
+  const { data: events, isLoading: eventsLoading, error: eventsError } = useScannerEvents();
+  const { data: checkIns } = useMyCheckIns();
+  const eventList = events ?? [];
+
+  const [selectedEventId, setSelectedEventId] = useState<string>('');
+  const assignedEvent =
+    eventList.find((evt) => evt.id === selectedEventId) ?? eventList[0] ?? null;
+
   const { mutate: scanTicket, isPending: isScanning } = useScanTicket();
 
   const [scanMode, setScanMode] = useState<'camera' | 'manual'>('camera');
@@ -24,53 +29,69 @@ export function ScannerDashboard() {
   const [lastScanResult, setLastScanResult] = useState<{
     success: boolean;
     message: string;
+    ticketId?: string;
   } | null>(null);
 
-  const handleScan = useCallback((ticketIdentifier: string) => {
-    if (!assignedEvent) return;
+  const lastScannedCodeRef = useRef<{ code: string; at: number } | null>(null);
 
-    scanTicket(
-      { ticketIdentifier, eventId: assignedEvent },
-      {
-        onSuccess: () => {
-          setLastScanResult({
-            success: true,
-            message: 'Ticket checked in successfully!',
-          });
-          setTimeout(() => setLastScanResult(null), 3000);
-        },
-        onError: (error: unknown) => {
-          setLastScanResult({
-            success: false,
-            message: getApiErrorMessage(error, 'Check-in failed'),
-          });
-          setTimeout(() => setLastScanResult(null), 3000);
-        },
+  const handleScan = useCallback(
+    (rawIdentifier: string) => {
+      const ticketIdentifier = rawIdentifier.trim();
+      if (!assignedEvent || !ticketIdentifier || isScanning) return;
+
+      const now = Date.now();
+      if (
+        lastScannedCodeRef.current &&
+        lastScannedCodeRef.current.code === ticketIdentifier &&
+        now - lastScannedCodeRef.current.at < 3000
+      ) {
+        return;
       }
-    );
-  }, [assignedEvent, scanTicket]);
+      lastScannedCodeRef.current = { code: ticketIdentifier, at: now };
 
-  useEffect(() => {
-    if (scanMode === 'camera' && assignedEvent) {
-      const scanner = new Html5QrcodeScanner(
-        'qr-reader',
-        { fps: 10, qrbox: { width: 250, height: 250 } },
-        false
-      );
-
-      scanner.render(
-        (decodedText) => {
-          handleScan(decodedText);
-        },
-        (error) => {
-          console.log(error);
+      scanTicket(
+        { ticketIdentifier, eventId: assignedEvent.id },
+        {
+          onSuccess: (record) => {
+            setLastScanResult({
+              success: true,
+              message: `Ticket ${record.ticketId.slice(0, 8)} checked in successfully!`,
+              ticketId: record.ticketId,
+            });
+          },
+          onError: (error: unknown) => {
+            setLastScanResult({
+              success: false,
+              message: getApiErrorMessage(error, 'Check-in failed'),
+            });
+          },
         }
       );
+    },
+    [assignedEvent, isScanning, scanTicket]
+  );
 
-      return () => {
-        scanner.clear();
-      };
-    }
+  useEffect(() => {
+    if (scanMode !== 'camera' || !assignedEvent) return;
+
+    const scanner = new Html5QrcodeScanner(
+      'qr-reader',
+      { fps: 10, qrbox: { width: 250, height: 250 } },
+      false
+    );
+
+    scanner.render(
+      (decodedText) => {
+        handleScan(decodedText);
+      },
+      () => {
+        // Ignore continuous frame-level decode misses while camera focuses
+      }
+    );
+
+    return () => {
+      void scanner.clear().catch(() => {});
+    };
   }, [scanMode, assignedEvent, handleScan]);
 
   const handleManualScan = () => {
@@ -80,56 +101,73 @@ export function ScannerDashboard() {
     }
   };
 
-  if (staffLoading || checkInsLoading) return <Layout><LoadingSpinner /></Layout>;
-
-  if (!assignedEvent) {
+  if (eventsLoading) return <Layout><LoadingSpinner /></Layout>;
+  if (eventsError) {
     return (
       <Layout>
-        <Card>
-          <CardContent className="p-12 text-center">
-            <p className="text-gray-500">You are not assigned to any events</p>
-          </CardContent>
-        </Card>
+        <ErrorMessage message={getApiErrorMessage(eventsError, 'Could not load your assigned events.')} />
       </Layout>
     );
   }
 
   return (
     <Layout>
-      <div className="space-y-6">
-        <div>
-          <h1 className="text-3xl font-bold text-gray-900">Scanner Dashboard</h1>
-          <p className="text-gray-600 mt-2">Check in attendees at the venue</p>
-        </div>
+      <div className="dashboard-page space-y-6">
+        <PageHeading
+          title="Scan tickets"
+          description="Check in attendees at the venue using the camera QR scanner or a ticket code"
+          eyebrow="Check-in"
+          action={
+            <Link to="/scanner/history">
+              <Button variant="secondary">
+                <ClipboardCheck size={16} /> History ({checkIns?.length ?? 0})
+              </Button>
+            </Link>
+          }
+        />
 
-        {/* Stats */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        {!assignedEvent ? (
           <Card>
-            <CardContent className="p-6">
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-sm text-gray-600">Total Check-ins</p>
-                  <p className="text-3xl font-bold text-gray-900">{checkIns?.length || 0}</p>
-                </div>
-                <div className="p-3 bg-green-100 rounded-full">
-                  <CheckCircle className="h-8 w-8 text-green-600" />
-                </div>
-              </div>
+            <CardContent className="empty-state">
+              <h2>No published events available</h2>
+              <p>Published events from your assigned organizer will appear here for door check-in.</p>
             </CardContent>
           </Card>
+        ) : (
+          <>
+            <div className="pos-event-selector" role="tablist" aria-label="Assigned events">
+              {eventList.map((event) => {
+                const isSelected = event.id === assignedEvent.id;
+                return (
+                  <button
+                    key={event.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={isSelected}
+                    className={`pos-event-pill${isSelected ? ' pos-event-pill-active' : ''}`}
+                    onClick={() => {
+                      setSelectedEventId(event.id);
+                      setLastScanResult(null);
+                    }}
+                  >
+                    <strong>{event.name}</strong>
+                    <small>{formatDate(event.startDate)} · {event.venue}</small>
+                  </button>
+                );
+              })}
+            </div>
 
-          <Card>
-            <CardContent className="p-6">
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-sm text-gray-600">Scan Mode</p>
-                  <div className="flex space-x-2 mt-2">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <Card>
+                <CardContent className="p-6">
+                  <p className="text-sm text-gray-600">Scan mode</p>
+                  <div className="flex gap-2 mt-2">
                     <Button
                       size="sm"
                       variant={scanMode === 'camera' ? 'primary' : 'secondary'}
                       onClick={() => setScanMode('camera')}
                     >
-                      <Camera className="h-4 w-4 mr-1" />
+                      <Camera className="h-4 w-4" />
                       Camera
                     </Button>
                     <Button
@@ -137,99 +175,71 @@ export function ScannerDashboard() {
                       variant={scanMode === 'manual' ? 'primary' : 'secondary'}
                       onClick={() => setScanMode('manual')}
                     >
+                      <Keyboard className="h-4 w-4" />
                       Manual
                     </Button>
                   </div>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-        </div>
+                </CardContent>
+              </Card>
 
-        {/* Scanner */}
-        <Card>
-          <CardHeader>
-            <CardTitle>Scan Ticket</CardTitle>
-          </CardHeader>
-          <CardContent>
-            {lastScanResult && (
-              <div
-                className={`mb-4 p-4 rounded-lg flex items-center ${
-                  lastScanResult.success
-                    ? 'bg-green-50 text-green-800'
-                    : 'bg-red-50 text-red-800'
-                }`}
-              >
-                {lastScanResult.success ? (
-                  <CheckCircle className="h-5 w-5 mr-2" />
-                ) : (
-                  <XCircle className="h-5 w-5 mr-2" />
+              <Card>
+                <CardContent className="p-6">
+                  <p className="text-sm text-gray-600">Total scanned by you</p>
+                  <p className="text-3xl font-bold mt-2">{checkIns?.length ?? 0}</p>
+                </CardContent>
+              </Card>
+            </div>
+
+            <Card>
+              <CardHeader>
+                <CardTitle>
+                  <ScanLine className="inline-block mr-2 h-5 w-5" />
+                  Ticket scanner · {assignedEvent.name}
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                {lastScanResult && (
+                  <div
+                    role="status"
+                    className={`p-4 rounded-lg flex items-center gap-2 ${
+                      lastScanResult.success
+                        ? 'bg-green-50 text-green-800'
+                        : 'bg-red-50 text-red-800'
+                    }`}
+                  >
+                    {lastScanResult.success ? (
+                      <CheckCircle className="h-5 w-5 flex-shrink-0" />
+                    ) : (
+                      <XCircle className="h-5 w-5 flex-shrink-0" />
+                    )}
+                    <span>{lastScanResult.message}</span>
+                  </div>
                 )}
-                {lastScanResult.message}
-              </div>
-            )}
 
-            {scanMode === 'camera' ? (
-              <div id="qr-reader" className="w-full" />
-            ) : (
-              <div className="space-y-4">
-                <Input
-                  label="Enter Ticket Code"
-                  placeholder="Paste or type ticket identifier..."
-                  value={manualCode}
-                  onChange={(e) => setManualCode(e.target.value)}
-                  onKeyPress={(e) => e.key === 'Enter' && handleManualScan()}
-                />
-                <Button
-                  onClick={handleManualScan}
-                  isLoading={isScanning}
-                  disabled={!manualCode.trim()}
-                >
-                  Check In
-                </Button>
-              </div>
-            )}
-          </CardContent>
-        </Card>
-
-        {/* Check-in History */}
-        <Card>
-          <CardHeader>
-            <CardTitle>Recent Check-ins</CardTitle>
-          </CardHeader>
-          <CardContent>
-            {checkIns && checkIns.length > 0 ? (
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Time</TableHead>
-                    <TableHead>Ticket ID</TableHead>
-                    <TableHead>Status</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {checkIns.slice(0, 20).map((checkIn) => (
-                    <TableRow key={checkIn.id}>
-                      <TableCell>{formatDateTime(checkIn.scannedAt)}</TableCell>
-                      <TableCell className="font-mono text-sm">
-                        {checkIn.ticketId.slice(0, 12)}...
-                      </TableCell>
-                      <TableCell>
-                        <span className="inline-flex px-2 py-1 text-xs font-semibold rounded-full bg-green-100 text-green-800">
-                          {checkIn.status}
-                        </span>
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            ) : (
-              <div className="text-center py-12">
-                <p className="text-gray-500">No check-ins yet</p>
-              </div>
-            )}
-          </CardContent>
-        </Card>
+                {scanMode === 'camera' ? (
+                  <div id="qr-reader" className="w-full" />
+                ) : (
+                  <div className="space-y-4">
+                    <Input
+                      label="Enter QR Token or Ticket Code"
+                      placeholder="Paste QR token or type TKT-..."
+                      value={manualCode}
+                      onChange={(e) => setManualCode(e.target.value)}
+                      onKeyDown={(e) => e.key === 'Enter' && handleManualScan()}
+                    />
+                    <Button
+                      onClick={handleManualScan}
+                      isLoading={isScanning}
+                      disabled={!manualCode.trim()}
+                    >
+                      Check In
+                    </Button>
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          </>
+        )}
       </div>
     </Layout>
   );

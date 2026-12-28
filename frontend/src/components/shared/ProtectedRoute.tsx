@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { Navigate } from 'react-router-dom';
 import { useAuthStore } from '../../store/authStore';
 import type { UserRole } from '../../types/common';
+import { roleDashboardPaths } from '../../app/roleNavigation';
 
 interface ProtectedRouteProps {
   children: ReactNode;
@@ -16,7 +17,7 @@ export function ProtectedRoute({ children, allowedRoles }: ProtectedRouteProps) 
   }
 
   if (allowedRoles && user && !allowedRoles.includes(user.role)) {
-    return <Navigate to="/" replace />;
+    return <Navigate to={roleDashboardPaths[user.role]} replace />;
   }
 
   return <>{children}</>;
